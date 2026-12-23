@@ -1012,6 +1012,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     background:var(--bg);
     border-bottom:1px solid var(--border);
   }
+  .link-velden input{width:100%;max-width:420px;box-sizing:border-box;font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;margin:3px 0;}
+  .link-voorbeeld{font-size:11.5px;color:var(--text-muted);overflow-wrap:anywhere;margin-top:2px;}
   .config-balk .result-count{margin-right:auto;white-space:normal;}
   .config-search{
     width:100%;
@@ -1418,6 +1420,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     color:#a0a0a0;
     pointer-events:none; /* blokkeert klikken zolang er nog geen data geladen is */
   }
+  body.beperkt .alleen-volledig{display:none !important;}
   .menu-sep{border-top:1px solid #e1e1e1;margin:3px 6px;}
   .menu-arrow{font-size:10px;color:#616161;}
   .menu-flyout{
@@ -1972,6 +1975,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <p class="dlg-hint" id="opslaanUitleg" style="margin-top:0;"></p>
       <label class="keuze"><input type="checkbox" id="optVersleutelManifest"><span><strong>Manifest versleutelen</strong><small>Met een wachtwoord (AES-GCM). Zonder wachtwoord is het manifest, inclusief API-sleutels, niet te lezen.</small></span></label>
       <label class="keuze" id="optVersleutelDataLabel"><input type="checkbox" id="optVersleutelData"><span><strong>Ook de data versleutelen</strong><small>De hele inhoud is dan alleen met het wachtwoord te openen.</small></span></label>
+      <label class="keuze" id="optBeperktLabel"><input type="checkbox" id="optBeperkt"><span><strong>Beperkte viewer</strong><small>De ontvanger kan zoeken, filteren, exporteren, kolommen aanpassen en gegevens koppelen. Openen, opslaan, manifest, formules, koppelingen herhalen en relaties beheren staan niet in de menu's.</small></span></label>
       <div id="opslaanWachtwoord" style="display:none;">
         <label class="blok">Wachtwoord</label><input type="password" id="opslaanWw1" class="vol" autocomplete="new-password">
         <label class="blok">Nog een keer</label><input type="password" id="opslaanWw2" class="vol" autocomplete="new-password">
@@ -2052,11 +2056,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="menu-root">
     <button type="button" class="menu-title">Bestand</button>
     <div class="menu-dropdown">
-      <button type="button" class="menu-item" id="miOpen">Open...</button>
-      <button type="button" class="menu-item" id="miOpenWfs" title="Begin met een laag uit een WFS-server in plaats van een bestand">WFS-laag openen...</button>
-      <button type="button" class="menu-item needs-data disabled" id="miImport" title="Voeg rijen uit een ander bestand toe aan de huidige dataset — identieke rijen worden overgeslagen">Bestand toevoegen...</button>
-      <button type="button" class="menu-item needs-data disabled" id="miSaveHtml" title="Download deze viewer met de huidige data en configuratie als één HTML-bestand - later weer te openen zonder opnieuw te uploaden/configureren">Opslaan als HTML</button>
-      <div class="menu-sep"></div>
+      <button type="button" class="alleen-volledig menu-item" id="miOpen">Open...</button>
+      <button type="button" class="alleen-volledig menu-item" id="miOpenWfs" title="Begin met een laag uit een WFS-server in plaats van een bestand">WFS-laag openen...</button>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miImport" title="Voeg rijen uit een ander bestand toe aan de huidige dataset — identieke rijen worden overgeslagen">Bestand toevoegen...</button>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miSaveHtml" title="Download deze viewer met de huidige data en configuratie als één HTML-bestand - later weer te openen zonder opnieuw te uploaden/configureren">Opslaan als HTML</button>
+      <div class="menu-sep alleen-volledig"></div>
       <div class="menu-item menu-parent needs-data disabled" id="miExport" title="Exporteer de huidige (gefilterde) gegevens">
         <span>Export...</span><span class="menu-arrow">&#9656;</span>
         <div class="menu-flyout" id="exportMenuList">
@@ -2073,10 +2077,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <button type="button" class="menu-title">Weergave</button>
     <div class="menu-dropdown">
       <button type="button" class="menu-item needs-data disabled" id="miViewColumns" title="Kies per kolom of deze zichtbaar, doorzoekbaar en/of filterbaar is">Kolommen aanpassen</button>
-      <button type="button" class="menu-item needs-data disabled" id="miViewFilters" title="Filterpaneel in bewerkmodus: facetten toevoegen, verwijderen of van type wijzigen">Filters aanpassen</button>
-      <button type="button" class="menu-item needs-data disabled" id="miBerekend" title="Kolommen toevoegen met een formule, bv. WOZ-waarde per m2">Berekende kolommen...</button>
-      <div class="menu-sep"></div>
-      <button type="button" class="menu-item needs-data disabled" id="miViewSave" title="Slaat de huidige weergave (kolommen, filters en data) op als HTML-bestand">Opslaan</button>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miViewFilters" title="Filterpaneel in bewerkmodus: facetten toevoegen, verwijderen of van type wijzigen">Filters aanpassen</button>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miBerekend" title="Kolommen toevoegen met een formule, bv. WOZ-waarde per m2">Berekende kolommen...</button>
+      <div class="menu-sep alleen-volledig"></div>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miViewSave" title="Slaat de huidige weergave (kolommen, filters en data) op als HTML-bestand">Opslaan</button>
     </div>
   </div>
   <div class="menu-root">
@@ -2085,12 +2089,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBestand" title="Excel, CSV, GeoJSON, JSON of JavaScript-gegevens koppelen: als join in de lijst of als relatie">Bestand koppelen...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBag" title="Gegevens uit de BAG ophalen op BAG-ID of postcode + huisnummer">BAG-gegevens...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelWfs" title="Een laag uit een WFS-server koppelen">WFS-laag...</button>
-      <div class="menu-sep"></div>
-      <button type="button" class="menu-item needs-data disabled" id="miKoppelHerhaal" title="Koppelingen uit het manifest of van eerder (opnieuw) uitvoeren op deze lijst">Koppelingen opnieuw uitvoeren...</button>
-      <button type="button" class="menu-item needs-data disabled" id="miRelaties" title="Bekijk of verwijder gekoppelde relaties">Relaties beheren...</button>
+      <div class="menu-sep alleen-volledig"></div>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miKoppelHerhaal" title="Koppelingen uit het manifest of van eerder (opnieuw) uitvoeren op deze lijst">Koppelingen opnieuw uitvoeren...</button>
+      <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miRelaties" title="Bekijk of verwijder gekoppelde relaties">Relaties beheren...</button>
     </div>
   </div>
-  <div class="menu-root">
+  <div class="menu-root alleen-volledig">
     <button type="button" class="menu-title">Manifest</button>
     <div class="menu-dropdown">
       <button type="button" class="menu-item" id="miManifestLaden" title="Een manifest (.inc, .dat of .json) laden">Manifest laden...</button>
@@ -2140,8 +2144,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div id="configScreen">
     <div class="config-balk">
       <span class="result-count" id="configRowCount"></span>
-      <button type="button" class="small" id="btnConfigKoppel" style="display:none;" title="Voer de koppelingen uit het manifest (BAG, WFS, bestanden) uit op deze lijst"></button>
-      <button type="button" class="small" id="btnConfigBerekend" title="Kolommen toevoegen met een formule">Berekende kolommen...</button>
+      <button type="button" class="alleen-volledig small" id="btnConfigKoppel" style="display:none;" title="Voer de koppelingen uit het manifest (BAG, WFS, bestanden) uit op deze lijst"></button>
+      <button type="button" class="alleen-volledig small" id="btnConfigBerekend" title="Kolommen toevoegen met een formule">Berekende kolommen...</button>
       <button class="primary" id="btnApplyConfig">Toepassen &amp; bekijken &rarr;</button>
     </div>
     <div class="config-intro">
@@ -2180,7 +2184,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <h3>
           <span>Filters</span>
           <span class="facet-header-actions">
-            <button type="button" class="icon-btn" id="btnToggleFacetEdit" title="Facetten beheren: toevoegen, verwijderen, facet-type wijzigen">&#9998;</button>
+            <button type="button" class="alleen-volledig icon-btn" id="btnToggleFacetEdit" title="Facetten beheren: toevoegen, verwijderen, facet-type wijzigen">&#9998;</button>
             <button type="button" class="icon-btn" id="btnClearAllFacets" title="Alle filters wissen">&#128465;</button>
           </span>
         </h3>
@@ -2691,7 +2695,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // Dit is ook wat de viewer zelf wegschrijft bij "Manifest opslaan".
   const VELD_SLEUTELS = {
     kenmerk: 'kenmerk', zichtbaar: 'visible', doorzoekbaar: 'searchable', filter: 'facet', filterType: 'facetType',
-    groep: 'customGroup', niveau: 'groupLevel', rijgroep: 'rowGroupLevel', linkWeergave: 'urlWeergave',
+    groep: 'customGroup', niveau: 'groupLevel', rijgroep: 'rowGroupLevel', linkWeergave: 'urlWeergave', linkVoorvoegsel: 'linkVoorvoegsel',
     kenmerkWeergave: 'kenmerkWeergave', klikbareLink: 'renderAsUrlLink', scheiding: 'splitDelimiter'
   };
   function pasVeldenToe(alleen){
@@ -3385,6 +3389,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const v = cfg && cfg.urlWeergave;
     return URL_WEERGAVEN.some(o => o.value === v) ? v : 'volledig';
   }
+  // Link van een waarde met een voorvoegsel per kolom, bv. een SharePoint-map. De waarde komt achter het
+  // voorvoegsel, of op de plek van {waarde}. Spaties en leestekens worden gecodeerd, / blijft een map.
+  // Geeft null als er geen geldige http(s)-link van te maken is.
+  function linkMetVoorvoegsel(voorvoegsel, v){
+    const vv = String(voorvoegsel || '').trim();
+    let s = v === null || v === undefined ? '' : rekenTekst(v).trim();
+    if (!s) return null;
+    if (/^https?:\/\//i.test(s)) return s;
+    if (!/^https?:\/\/[^\s/]/i.test(vv)) return null;
+    s = s.replace(/\\/g, '/').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+    return vv.includes('{waarde}') ? vv.split('{waarde}').join(s) : vv + s;
+  }
   // Korte tekst voor een link: de sitenaam, of een knoplabel op basis van de kolomnaam.
   function linkKorteTekst(url, weergave, kolomnaam){
     if (weergave === 'knop'){
@@ -3732,9 +3748,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <select data-field="${escapeAttr(c.name)}" data-role="urlWeergave">
         ${URL_WEERGAVEN.map(o => `<option value="${o.value}" ${urlWeergaveVan(c.name)===o.value?'selected':''}>${o.label}</option>`).join('')}
       </select></label>`);
+    if (!c.suggestUrlLink && !c.isRelatie){
+      const vv = fieldConfig[c.name].linkVoorvoegsel || '';
+      extraToggles.push(`<div class="link-instelling" data-link-veld="${escapeAttr(c.name)}">
+        <label class="meta-toggle"><input type="checkbox" class="link-aan" ${vv ? 'checked' : ''}> Toon als link met voorvoegsel</label>
+        <div class="link-velden" style="display:${vv ? 'block' : 'none'};">
+          <input type="text" class="link-voorvoegsel" value="${escapeAttr(vv)}" placeholder="https://...sharepoint.com/sites/.../VvE/" aria-label="Voorvoegsel van de link">
+          <select class="link-toon" aria-label="Wat de link toont"><option value="volledig">toont de waarde</option><option value="knop" ${fieldConfig[c.name].urlWeergave === 'knop' ? 'selected' : ''}>toont een knop</option></select>
+          <div class="link-voorbeeld"></div>
+        </div></div>`);
+    }
     // Kenmerk uit het manifest: herkend, of hier met de hand aan de kolom te koppelen.
     const kenmerkLijst = Object.values(M.kenmerken);
-    if (kenmerkLijst.length && !c.derivedAddress){
+    if (kenmerkLijst.length && !c.derivedAddress && !beperkt){
       const huidig = fieldConfig[c.name].kenmerk || '';
       extraToggles.push(`<label class="meta-toggle" title="Koppel deze kolom aan een kenmerk uit het manifest">kenmerk
         <select data-field="${escapeAttr(c.name)}" data-role="kenmerk">
@@ -3772,7 +3798,26 @@ svg.leaflet-image-layer.leaflet-interactive path {
         </div>
       </td>
     `;
+    const linkEl = tr.querySelector('.link-instelling');
+    if (linkEl) koppelLinkInstelling(linkEl, c);
     return tr;
+  }
+  function koppelLinkInstelling(el, c){
+    const cfg = fieldConfig[c.name];
+    const aan = el.querySelector('.link-aan'), inp = el.querySelector('.link-voorvoegsel'), toon = el.querySelector('.link-toon');
+    const werkBij = () => {
+      el.querySelector('.link-velden').style.display = aan.checked ? 'block' : 'none';
+      cfg.linkVoorvoegsel = aan.checked ? inp.value.trim() : '';
+      if (aan.checked) cfg.urlWeergave = toon.value;
+      const url = cfg.linkVoorvoegsel ? linkMetVoorvoegsel(cfg.linkVoorvoegsel, c.sample) : null;
+      const vb = el.querySelector('.link-voorbeeld');
+      vb.innerHTML = url ? 'Test: <a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(url) + '</a>'
+        : escapeHtml(cfg.linkVoorvoegsel && c.sample !== null ? 'Het voorvoegsel moet met https:// beginnen.' : 'De waarde komt erachter, of op de plek van {waarde}.');
+    };
+    [aan, toon].forEach(x => x.addEventListener('change', werkBij));
+    inp.addEventListener('input', werkBij);
+    if (aan.checked) werkBij();
+    aan.addEventListener('change', () => { if (aan.checked) inp.focus(); });
   }
 
   // ---------- Kleurprofiel ----------
@@ -3889,7 +3934,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       colConfigGroups.innerHTML = `<div class="config-empty-note">Geen kolommen gevonden voor "${escapeHtml(configSearchQuery)}".</div>`;
     }
 
-    colConfigGroups.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    colConfigGroups.querySelectorAll('input[type=checkbox][data-role]').forEach(cb => {
       cb.addEventListener('change', () => {
         const field = cb.getAttribute('data-field');
         const role = cb.getAttribute('data-role');
@@ -6962,6 +7007,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       return `<button type="button" class="relatie-knop" data-relatie="${escapeAttr(rel.id)}" title="Toon de gekoppelde rijen uit ${escapeAttr(rel.naam)}">${escapeHtml(String(v))} &#9656;</button>`;
     }
     const text = cellDisplayText(v, cfg);
+    const eigenLink = text && cfg && cfg.linkVoorvoegsel ? linkMetVoorvoegsel(cfg.linkVoorvoegsel, v) : null;
+    if (eigenLink){
+      const knop = cfg.urlWeergave === 'knop';
+      const label = knop ? escapeHtml(linkKorteTekst(eigenLink, 'knop', col.name)) : highlightTokens(escapeHtml(text), tokens);
+      return `<a href="${escapeAttr(eigenLink)}" target="_blank" rel="noopener noreferrer" class="${knop ? 'link-knop' : 'derived-link'}" title="${escapeAttr(knop ? text : eigenLink)}">${label} &#8599;</a>`;
+    }
     const km = (text && cfg && cfg.kenmerk && cfg.kenmerkWeergave !== false) ? M.kenmerken[cfg.kenmerk] : null;
     if (km && km.weergave === 'link' && (!km.waarde || km.waarde.test(kenmerkTekst(km, v)))){
       const shown = kenmerkTekst(km, v);
@@ -7093,6 +7144,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // geen tussentijdse DOM-manipulatie. navigableRows wordt tijdens het opbouwen van de string
   // gevuld (in dezelfde volgorde als de <tr data-nav-index="N">'s in de string verschijnen), zodat
   // attachNavRowRefs() ze na de innerHTML-toewijzing 1-op-1 kan terugkoppelen aan echte <tr>'s.
+  // Naam van een groep; een link met voorvoegsel blijft ook dan een link.
+  function groepsNaamHtml(child, col, tokens){
+    if (!fieldConfig[col.name].linkVoorvoegsel) return escapeHtml(child.key);
+    if (!child._leafRowsCache) child._leafRowsCache = collectLeafRows(child.node, []);
+    return computeGroupCellHtml(child._leafRowsCache, col, tokens) || escapeHtml(child.key);
+  }
   function renderGroupNodeHtml(node, path, depth, visibleCols, tokens, parentIndex){
     if (node.type === 'leaf'){
       let out = '';
@@ -7122,7 +7179,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       visibleCols.forEach((c, kolIdx) => {
         if (c.name === node.field){
           const telling = toonAantalKolom ? '' : `<span class="group-count-inline">(${escapeHtml(child.count.toLocaleString('nl-NL'))})</span>`;
-          cellsHtml += `<td${vastAttr(kolIdx)} title="${escapeAttr(child.key)}"><span class="group-label" style="padding-left:${depth*14}px">${escapeHtml(child.key)}</span>${telling}</td>`;
+          cellsHtml += `<td${vastAttr(kolIdx)} title="${escapeAttr(child.key)}"><span class="group-label" style="padding-left:${depth*14}px">${groepsNaamHtml(child, c, tokens)}</span>${telling}</td>`;
           labelPlaced = true;
         } else {
           if (!child._aggCache) child._aggCache = new Map();
@@ -7170,7 +7227,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const entry = navigableRows[idx];
     if (!entry) return;
     setFocusedIndex(idx);
-    if (entry.kind === 'group'){
+    if (entry.kind === 'group' && !e.target.closest('a')){ // een link openen klapt de groep niet uit
       toggleGroupRow(entry.childPath, !groupExpandedPaths.has(entry.childPath), entry.count);
     }
   });
@@ -7441,7 +7498,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     rowDetailBody.innerHTML = cols.map(c => {
       let html;
       if (c.name === entry.field){
-        html = escapeHtml(child.key);
+        html = groepsNaamHtml(child, c, tokens);
       } else {
         if (!child._aggCache) child._aggCache = new Map();
         if (!child._aggCache.has(c.name)){
@@ -7770,6 +7827,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return sanitizeBaseName(sourceFileName) + '_viewer.html';
   }
 
+  // Beperkte viewer (keuze bij Opslaan als HTML): alleen exporteren, kolommen aanpassen en koppelen.
+  // Dit houdt de menu's eenvoudig, het is geen beveiliging: de gegevens zitten gewoon in het bestand.
+  let beperkt = false;
+  function zetBeperkt(aan){
+    beperkt = aan;
+    document.body.classList.toggle('beperkt', aan);
+  }
+
   function bouwPayload(){
     return {
       version: 2,
@@ -7807,6 +7872,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     let viewerTitel = M.naam || 'Excel Viewer';
     if (opt.metData){
       const payload = bouwPayload();
+      if (opt.beperkt) payload.beperkt = true;
       viewerTitel = payload.viewerNaam;
       dataJson = opt.versleutelData ? veilig(await versleutel(JSON.stringify(payload), opt.wachtwoord)) : veilig(payload);
     }
@@ -7898,6 +7964,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     herstelGeometrie(rawRows, payload.geometrie);
     relaties = (payload.relaties || []).map(herstelRelatie).filter(Boolean);
     koppelLog = Array.isArray(payload.koppelLog) ? payload.koppelLog : [];
+    zetBeperkt(!!payload.beperkt);
     if (Array.isArray(payload.weergaven)) M.weergaven = payload.weergaven;
     M.berekend = Array.isArray(payload.berekend) ? payload.berekend : [];
     if (M.berekend.length) berekenKolommen(); // bv. VANDAAG() is nu een andere dag
@@ -7977,6 +8044,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
 
   function laadManifestUitBestand(file){
+    if (beperkt){ alert('Dit is een manifest. In deze viewer kun je alleen gegevensbestanden koppelen.'); return; }
     leesTekstBestand(file).then(tekst => {
       const obj = parseManifestTekst(tekst);
       const fouten = gebruikManifest(obj);
@@ -8066,6 +8134,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (cfg.groupLevel) v.niveau = cfg.groupLevel;
       if (cfg.rowGroupLevel) v.rijgroep = cfg.rowGroupLevel;
       if (cfg.urlWeergave) v.linkWeergave = cfg.urlWeergave;
+      if (cfg.linkVoorvoegsel) v.linkVoorvoegsel = cfg.linkVoorvoegsel;
       if (c.description) v.omschrijving = c.description;
       m.velden[c.name] = v;
     });
@@ -8167,6 +8236,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       ? 'Eén HTML-bestand met de data, je instellingen' + (manifestBron ? ' en het manifest "' + (M.naam || '') + '"' : '') + '.'
       : 'Een lege viewer waar het manifest "' + (M.naam || '') + '" al in zit. Wie hem opent, hoeft het manifest niet meer te laden.';
     document.getElementById('optVersleutelDataLabel').style.display = soort === 'data' ? 'flex' : 'none';
+    document.getElementById('optBeperktLabel').style.display = soort === 'data' ? 'flex' : 'none';
     optVersleutelManifest.parentElement.classList.toggle('uit', !manifestBron);
     optVersleutelManifest.disabled = !manifestBron;
     if (!manifestBron) optVersleutelManifest.checked = false;
@@ -8193,7 +8263,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     showProgress(20, ww ? 'Versleutelen en HTML-bestand opbouwen...' : 'HTML-bestand opbouwen...');
     try {
       const html = await buildConfiguredHtmlString({
-        metData: opslaanSoort === 'data', versleutelManifest: metManifest, versleutelData: metData, wachtwoord: ww
+        metData: opslaanSoort === 'data', beperkt: document.getElementById('optBeperkt').checked, versleutelManifest: metManifest, versleutelData: metData, wachtwoord: ww
       });
       const naam = opslaanSoort === 'data' ? opgeslagenBestandsnaam() : (sanitizeBaseName(M.naam || 'manifest') + '_viewer.html');
       downloadBlob(new Blob([html], {type: 'text/html'}), naam);
@@ -8910,9 +8980,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
   function renderWeergavenMenu(meldingTekst){
     weergavenMenu.innerHTML = `
-      ${M.weergaven.map((w, i) => `<div class="weergave-regel"><button type="button" class="weergave-kies" data-kies="${i}" title="${escapeAttr(weergaveUitleg(w))}"><strong>${escapeHtml(w.naam)}</strong><small>${escapeHtml(weergaveUitleg(w))}</small></button><button type="button" class="icon-btn" data-weg="${i}" title="Weergave verwijderen" aria-label="Weergave ${escapeAttr(w.naam)} verwijderen">&times;</button></div>`).join('') || '<div class="dlg-hint">Nog geen weergaven bewaard.</div>'}
+      ${M.weergaven.map((w, i) => `<div class="weergave-regel"><button type="button" class="weergave-kies" data-kies="${i}" title="${escapeAttr(weergaveUitleg(w))}"><strong>${escapeHtml(w.naam)}</strong><small>${escapeHtml(weergaveUitleg(w))}</small></button><button type="button" class="icon-btn alleen-volledig" data-weg="${i}" title="Weergave verwijderen" aria-label="Weergave ${escapeAttr(w.naam)} verwijderen">&times;</button></div>`).join('') || '<div class="dlg-hint">Nog geen weergaven bewaard.</div>'}
       ${weergaveTerug ? '<button type="button" class="weergave-kies" id="btnWeergaveTerug">&#8617; Terug naar hoe het stond</button>' : ''}
-      <div class="weergave-nieuw">
+      <div class="weergave-nieuw alleen-volledig">
         <strong>Huidige weergave bewaren</strong>
         <div style="display:flex;gap:6px;"><input type="text" id="weergaveNaam" placeholder="Naam" value="${actieveWeergave ? escapeAttr(actieveWeergave.naam) : ''}"><button type="button" class="small" id="btnWeergaveBewaar">Bewaren</button></div>
         <label class="col-toggle-item"><input type="checkbox" id="weergaveKolommen" checked> <span>ook zichtbare kolommen en groepering</span></label>
