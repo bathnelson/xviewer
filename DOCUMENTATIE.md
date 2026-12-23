@@ -8,7 +8,7 @@ De viewer zelf is **neutraal**: hij herkent alleen algemene vormen (getal, datum
 
 ## Manifest
 
-Een manifest is JSON in een bestand met extensie `.inc` (ook `.dat` en `.json` worden gelezen; `.json` wordt soms door beveiliging tegengehouden). Het manifest voor Haarlem staat in `manifesten/vve-haarlem.inc`.
+Een manifest is JSON in een bestand met extensie `.inc` (ook `.dat` en `.json` worden gelezen; `.json` wordt soms door beveiliging tegengehouden). Manifesten staan bewust niet in deze openbare repository; laad ze vanaf je eigen computer.
 
 - **Laden**: menu Manifest, of het bestand op het startscherm slepen. De browser onthoudt het laatst geladen manifest, inclusief API-sleutels (localStorage). Een manifest dat uit een versleutelde viewer komt, wordt niet onthouden.
 - **Bewerken**: Manifest > Bekijken / bewerken. Fouten in regexps worden gemeld en het oude manifest blijft dan actief.
@@ -80,7 +80,6 @@ excel-viewer.html
 ├── CSS
 ├── HTML body: 3 schermen + dialogen
 └── Applicatie-JS: IIFE met alle logica
-manifesten/vve-haarlem.inc    kennis over VvE- en vastgoedvelden
 ```
 
 ### Bestandsgrootte
