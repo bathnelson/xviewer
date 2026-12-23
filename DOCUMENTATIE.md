@@ -28,6 +28,7 @@ Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze
 | `kaart` | `achtergrond`, `kleurOp` (kenmerk of kolom), en regexps `lat`, `lon`, `rdX`, `rdY` |
 | `bronnen` | WFS- en BAG-bronnen, zie hieronder |
 | `velden` | Instellingen per exacte kolomnaam; wint van de regexps |
+| `databestanden` | Hoe tabellen uit JavaScript- of JSON-bestanden gelezen worden, zie *JavaScript en JSON* |
 | `berekend` | Berekende kolommen: `naam`, `formule`, en zo nodig `decimalen`, `kenmerk`, `omschrijving` |
 | `koppelingen` | Koppelingen die opnieuw uit te voeren zijn, zie *Koppelen en kaart* |
 | `weergaven` | Benoemde weergaven: filters, zoektekst, sortering, en eventueel zichtbare kolommen en groepering |
@@ -38,6 +39,14 @@ Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze
 **Bron**: `naam`, `soort` (`wfs` of `bag`), `url`, `laag`, `sleutel`, `omschrijving`, en zo nodig `apiSleutel`, `apiSleutelNaam`, `apiSleutelIn` (`query` of `header`). Met `"bronnenBeperken": true` vraagt de viewer alleen servers op die in `bronnen` of `toegestaneHosts` staan, ook voor kaarttegels. Dit is een afspraak, geen beveiliging: wie het manifest kan wijzigen, kan ook de lijst wijzigen.
 
 Wat je in de viewer aan `berekend`, `koppelingen` en `weergaven` toevoegt, komt meteen in het actieve manifest en wordt in de browser onthouden. Een weergave bevat de gekozen filterwaarden; let daarop als je het manifest deelt. Zonder actief manifest, of in een opgeslagen viewer, blijft het in de sessie tot je het manifest of de HTML opslaat.
+
+### JavaScript en JSON
+
+Bestanden met `const NAAM = [...]` of `const NAAM = {"sleutel": {...}}` (`.js`, `.inc`, `.dat`, `.txt`) en gewone JSON zijn te openen en te koppelen. De code wordt niet uitgevoerd: `leesJsWaarden` leest alleen letterlijke waarden en slaat functies en berekeningen over. Staan er meer tabellen in een bestand, dan kies je er een.
+
+Een object met een sleutel per rij krijgt die sleutel als eerste kolom. Een genest object of een lijst van objecten wordt een kolom per onderdeel (`blok corporatie`); bij meer objecten staan de waarden achter elkaar. Sleutels die met `_` beginnen, tellen niet als rij.
+
+Onder `databestanden` staat per variabelenaam: `naam`, `sleutel` (kolomnaam voor de sleutel), `waarde` (kolomnaam als er per sleutel een losse waarde staat), `velden` (nieuwe namen voor afgekorte velden, of een lijst namen bij rijen als `[3, 1, 0]`) en `codes` (de variabele met teksten bij nummers, voor alle velden of per veld).
 
 ### Formules
 
@@ -81,7 +90,7 @@ Het bestand is ~1,4 MB doordat **SheetJS/xlsx.js** en **Leaflet** inline staan. 
 
 | Scherm | Element | Doel |
 |--------|---------|------|
-| **1. Upload** | `#dropScreen` | Drag & drop of bestandskiezer. Ondersteunt `.xlsx`, `.xls`, `.csv`. Keuze horizontaal/verticaal tabelindeling. |
+| **1. Upload** | `#dropScreen` | Drag & drop of bestandskiezer. Ondersteunt `.xlsx`, `.xls`, `.csv`, `.geojson`, `.json` en `.js`. Keuze horizontaal/verticaal tabelindeling. |
 | **2. Configuratie** | `#configScreen` | Per kolom instellen: doorzoekbaar, facetfilter (ja/nee + type), zichtbaar in tabel. Rij-groepering en kleurprofiel kiezen. |
 | **3. Viewer** | `#viewerScreen` | Twee-paneel layout: links facetfilters, rechts datatable met zoekbalk, sortering, paginering en groepering. |
 
