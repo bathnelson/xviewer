@@ -2006,7 +2006,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <button type="button" class="icon-btn" data-sluit="koppelDialog">&times;</button>
     </div>
     <div class="dlg-body" id="koppelBody"></div>
-    <input type="file" id="koppelBestandInput" accept=".xlsx,.xls,.csv,.geojson,.json" style="display:none">
+    <input type="file" id="koppelBestandInput" accept=".xlsx,.xls,.csv,.geojson,.json,.js,.mjs,.inc,.dat,.txt" style="display:none">
     <div class="dlg-footer">
       <span class="links dlg-hint">Alleen de sleutelwaarden (BAG-ID's, adressen) gaan naar de server.</span>
       <button type="button" class="small" data-sluit="koppelDialog">Sluiten</button>
@@ -2082,7 +2082,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="menu-root">
     <button type="button" class="menu-title">Koppelen</button>
     <div class="menu-dropdown">
-      <button type="button" class="menu-item needs-data disabled" id="miKoppelBestand" title="Excel, CSV of GeoJSON koppelen: als join in de lijst of als relatie">Bestand koppelen...</button>
+      <button type="button" class="menu-item needs-data disabled" id="miKoppelBestand" title="Excel, CSV, GeoJSON, JSON of JavaScript-gegevens koppelen: als join in de lijst of als relatie">Bestand koppelen...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBag" title="Gegevens uit de BAG ophalen op BAG-ID of postcode + huisnummer">BAG-gegevens...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelWfs" title="Een laag uit een WFS-server koppelen">WFS-laag...</button>
       <div class="menu-sep"></div>
@@ -2109,10 +2109,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div id="dropScreen">
     <div id="dropZone">
       <h2>Sleep je Excel-bestand hierheen</h2>
-      <p>of kies een bestand &mdash; .xlsx, .xls, .csv of .geojson. Een manifest (.inc) kun je hier ook neerzetten.</p>
+      <p>of kies een bestand &mdash; .xlsx, .xls, .csv, .geojson, .json of .js. Een manifest (.inc) kun je hier ook neerzetten.</p>
       <button class="primary" id="btnChooseFile">Bestand kiezen</button>
-      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.geojson,.json">
-      <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.geojson,.json" style="display:none">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.geojson,.json,.js,.mjs,.inc,.dat,.txt">
+      <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.geojson,.json,.js,.mjs,.inc,.dat,.txt" style="display:none">
       <input type="file" id="manifestFileInput" accept=".inc,.dat,.json,.txt" style="display:none">
       <div class="drop-extra">
         <button type="button" class="small" id="btnDropWfs">WFS-laag openen</button>
@@ -2465,6 +2465,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       velden: (m.velden && typeof m.velden === 'object') ? m.velden : {},
       weergave: (m.weergave && typeof m.weergave === 'object') ? m.weergave : {},
       berekend, koppelingen, weergaven,
+      databestanden: (m.databestanden && typeof m.databestanden === 'object') ? m.databestanden : {},
       fouten
     };
   }
@@ -3075,26 +3076,36 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return rows;
   }
 
-  const TEKST_BESTAND_RE = /\.(geojson|json|inc|dat|txt)$/i;
-  // GeoJSON of manifest (tekst met JSON) herkennen aan de inhoud.
+  const TEKST_BESTAND_RE = /\.(geojson|json|inc|dat|txt|js|mjs|cjs)$/i;
+  // GeoJSON, manifest, JSON of JavaScript-gegevens herkennen aan de inhoud.
   function leesJsonBestand(file){
     return leesTekstBestand(file).then(tekst => {
       const t = tekst.replace(/^\uFEFF/, '').trim();
-      let obj;
-      try { obj = JSON.parse(t); } catch(err){ throw new Error('Dit bestand bevat geen geldige JSON: ' + err.message); }
+      let obj, jsonFout = null;
+      try { obj = JSON.parse(t); } catch(err){ jsonFout = err; }
+      if (jsonFout){
+        let waarden;
+        try { waarden = leesJsWaarden(t); }
+        catch(err){ throw new Error('Dit bestand is niet te lezen als JSON of JavaScript: ' + err.message); }
+        const tabellen = tabellenUitWaarden(waarden);
+        if (tabellen.length) return {soort: 'tabellen', tabellen};
+        if (waarden.size) throw new Error('In dit bestand staan wel waarden (' + [...waarden.keys()].slice(0, 5).join(', ') + '), maar geen lijst met rijen.');
+        throw new Error(/^[[{]/.test(t) ? 'Dit bestand bevat geen geldige JSON: ' + jsonFout.message : 'Er staan geen gegevens in dit bestand die de viewer kan lezen.');
+      }
       if (isManifest(obj)) return {soort: 'manifest', obj};
       if (obj && (obj.type === 'FeatureCollection' || obj.type === 'Feature')) return {soort: 'geojson', obj};
-      throw new Error('Dit is geen GeoJSON en ook geen manifest.');
+      const tabellen = tabellenUitWaarden(new Map([['gegevens', obj]]));
+      if (tabellen.length) return {soort: 'tabellen', tabellen};
+      throw new Error('Er staat geen lijst met rijen in dit bestand.');
     });
   }
   function handleFile(file){
     if (TEKST_BESTAND_RE.test(file.name || '')){
-      leesJsonBestand(file).then(r => {
-        if (r.soort === 'manifest'){ laadManifestUitBestand(file); return; }
-        const rows = geojsonNaarRijen(r.obj);
-        if (!rows.length){ alert('Deze GeoJSON bevat geen features.'); return; }
+      leesTekstRijen(file).then(r => {
+        if (!r){ laadManifestUitBestand(file); return; }
+        if (!r.rows.length){ alert('Deze GeoJSON bevat geen features.'); return; }
         sourceFileName = file.name;
-        openRijenAlsBasis(rows, file.name.replace(/\.[^.]+$/, ''));
+        openRijenAlsBasis(r.rows, r.naam);
       }).catch(err => alert(err.message));
       return;
     }
@@ -4122,6 +4133,312 @@ svg.leaflet-image-layer.leaflet-interactive path {
       setGeom(row, g);
       return row;
     });
+  }
+
+  // =====================================================================================
+  // ---------- Gegevens uit JavaScript-bestanden (const X = [...]) en gewone JSON ----------
+  // De code wordt nooit uitgevoerd: deze lezer herkent alleen toewijzingen en letterlijke waarden
+  // (objecten, lijsten, tekst, getallen). Functies en berekeningen worden overgeslagen.
+  // =====================================================================================
+  const JS_GEEN_WAARDE = {}; // merkteken voor "hier staat code, geen gegeven"
+  function leesJsWaarden(s){
+    const n = s.length;
+    const waarden = new Map(); // variabelenaam -> waarde
+    let i = 0;
+    const NAAM_RE = /[A-Za-z_$\u00c0-\uffff][\w$\u00c0-\uffff]*/y;
+    const GETAL_RE = /0[xX][\da-fA-F]+|(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
+    const pak = (re) => { re.lastIndex = i; const m = re.exec(s); if (m) i += m[0].length; return m ? m[0] : null; };
+    function wit(){
+      while (i < n){
+        const c = s.charCodeAt(i);
+        if (c <= 32 || c === 0xA0 || c === 0xFEFF || c === 0x2028 || c === 0x2029){ i++; continue; }
+        if (c === 47 && s[i + 1] === '/'){ const e = s.indexOf('\n', i); i = e < 0 ? n : e + 1; continue; }
+        if (c === 47 && s[i + 1] === '*'){ const e = s.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; continue; }
+        break;
+      }
+    }
+    // Tekst tussen ' " of `. Een sjabloon met ${...} is code en geeft JS_GEEN_WAARDE.
+    function tekst(){
+      const q = s[i++];
+      let uit = '', van = i, code = false;
+      while (i < n){
+        const c = s[i];
+        if (c === q){ uit += s.slice(van, i++); return code ? JS_GEEN_WAARDE : uit; }
+        if (q === '`' && c === '$' && s[i + 1] === '{'){ code = true; i += 2; slaOver('}'); i++; continue; }
+        if (c !== '\\'){ i++; continue; }
+        uit += s.slice(van, i);
+        const e = s[i + 1];
+        i += 2;
+        const hex = (len) => { const h = s.substr(i, len); i += len; return String.fromCharCode(parseInt(h, 16) || 0); };
+        if (e === 'u'){
+          if (s[i] === '{'){ const d = s.indexOf('}', i); const cp = parseInt(s.slice(i + 1, d), 16); uit += cp <= 0x10FFFF ? String.fromCodePoint(cp) : ''; i = d < 0 ? n : d + 1; }
+          else uit += hex(4);
+        } else if (e === 'x') uit += hex(2);
+        else if (e === '\r'){ if (s[i] === '\n') i++; }
+        else if (e !== '\n') uit += ({n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', '0': '\0'})[e] ?? e;
+        van = i;
+      }
+      throw new Error('een tekst is niet afgesloten');
+    }
+    // Code overslaan tot een van de tekens in `tot` op dit niveau (het teken zelf blijft staan).
+    // opdracht: ook stoppen waar op een nieuwe regel een volgende toewijzing of functie begint, want
+    // puntkomma's zijn in JavaScript niet verplicht.
+    function slaOver(tot, opdracht){
+      let diep = 0, vorig = '';
+      while (i < n){
+        const voor = i;
+        wit();
+        if (i >= n) return;
+        const c = s[i];
+        if (diep === 0 && tot.includes(c)) return;
+        if (opdracht && diep === 0 && vorig && s.slice(voor, i).includes('\n') && begintOpdracht()) return;
+        if (c === '"' || c === "'" || c === '`'){ tekst(); vorig = 'a'; continue; }
+        if (c === '/' && !/[\w$)\]]/.test(vorig)){ // reguliere expressie
+          i++;
+          for (let klasse = false; i < n && s[i] !== '\n'; i++){
+            if (s[i] === '\\') i++;
+            else if (s[i] === '[') klasse = true;
+            else if (s[i] === ']') klasse = false;
+            else if (s[i] === '/' && !klasse) break;
+          }
+          i++; vorig = 'a';
+          continue;
+        }
+        if (c === '(' || c === '[' || c === '{') diep++;
+        else if (c === ')' || c === ']' || c === '}'){ if (diep === 0) return; diep--; }
+        const woord = pak(NAAM_RE);
+        if (woord){ vorig = /^(return|typeof|case|in|of|delete|void)$/.test(woord) ? '' : 'a'; continue; }
+        vorig = c;
+        i++;
+      }
+    }
+    // Toewijzingen op het hoogste niveau: const/let/var X = ..., window.X = ..., export default ...
+    const TOEWIJZING_RE = /(?:export\s+)?(?:const|let|var)\s+([\w$\u00c0-\uffff]+)\s*=(?![=>])|((?:[\w$\u00c0-\uffff]+\s*\.\s*)*[\w$\u00c0-\uffff]+)\s*=(?![=>])|export\s+default\b/y;
+    const FUNCTIE_RE = /(?:export\s+)?(?:async\s+)?function\b/y;
+    const past = (re) => { re.lastIndex = i; return re.exec(s); };
+    function begintOpdracht(){ return !!(past(TOEWIJZING_RE) || past(FUNCTIE_RE)); }
+    // Een waarde, met + tussen teksten of getallen. Volgt er andere code, dan is het geen gegeven.
+    function waarde(diepte){
+      if (diepte > 200) throw new Error('de gegevens zijn te diep genest');
+      let v = enkel(diepte);
+      for (;;){
+        wit();
+        const c = s[i];
+        if (i >= n || c === ',' || c === ';' || c === '}' || c === ']' || c === ')' || c === ':') return v;
+        if (c === '+' && s[i + 1] !== '+' && (typeof v === 'string' || typeof v === 'number')){
+          i++;
+          const w = enkel(diepte);
+          v = typeof w === 'string' || typeof w === 'number' ? v + w : JS_GEEN_WAARDE;
+          continue;
+        }
+        // Zonder puntkomma begint op een nieuwe regel gewoon de volgende opdracht.
+        if (diepte === 0 && /[A-Za-z_$]/.test(c)) return v;
+        slaOver(',;}])', diepte === 0);
+        return JS_GEEN_WAARDE;
+      }
+    }
+    function enkel(diepte){
+      wit();
+      const c = s[i];
+      if (c === '"' || c === "'" || c === '`') return tekst();
+      if (c === '[') return lijst(diepte);
+      if (c === '{') return object(diepte);
+      if (c === '-' || c === '+'){ i++; const v = enkel(diepte); return typeof v === 'number' ? (c === '-' ? -v : v) : JS_GEEN_WAARDE; }
+      if (/[\d.]/.test(c || '')){ const g = pak(GETAL_RE); if (g){ if (s[i] === 'n') i++; return Number(g.replace(/_/g, '')); } }
+      if (s.startsWith('!0', i)){ i += 2; return true; }
+      if (s.startsWith('!1', i)){ i += 2; return false; }
+      if (c === '('){ const begin = i; i++; const v = waarde(diepte + 1); wit(); if (s[i] === ')' && v !== JS_GEEN_WAARDE){ i++; return v; } i = begin; slaOver(',;}'); return JS_GEEN_WAARDE; }
+      const begin = i;
+      let naam = pak(NAAM_RE);
+      if (naam === 'new'){ wit(); naam = 'new ' + pak(NAAM_RE); }
+      if (naam === 'Object' && s.startsWith('.freeze', i)){ i += 7; naam = 'Object.freeze'; }
+      if (naam === 'JSON' && s.startsWith('.parse', i)){ i += 6; naam = 'JSON.parse'; }
+      if (['new Set', 'new Map', 'new Date', 'Object.freeze', 'JSON.parse'].includes(naam)){
+        wit();
+        if (s[i] === '('){
+          i++; wit();
+          const v = s[i] === ')' ? (naam === 'new Date' ? JS_GEEN_WAARDE : []) : waarde(diepte + 1);
+          wit();
+          if (s[i] === ')'){
+            i++;
+            if (v === JS_GEEN_WAARDE) return v;
+            if (naam === 'new Date'){ const d = new Date(v); return isNaN(d.getTime()) ? JS_GEEN_WAARDE : d; }
+            if (naam === 'JSON.parse'){ try { return JSON.parse(v); } catch(err){ return JS_GEEN_WAARDE; } }
+            return v;
+          }
+        }
+      }
+      if (naam === 'true') return true;
+      if (naam === 'false') return false;
+      if (naam === 'null' || naam === 'undefined' || naam === 'NaN') return null;
+      wit();
+      if (naam && waarden.has(naam) && /[,;}\])]/.test(s[i] || ';')) return waarden.get(naam);
+      i = begin;
+      slaOver(',;}])', diepte === 0);
+      return JS_GEEN_WAARDE;
+    }
+    function lijst(diepte){
+      const uit = [];
+      i++;
+      for (;;){
+        wit();
+        if (i >= n) throw new Error('een lijst is niet afgesloten met ]');
+        if (s[i] === ']'){ i++; return uit; }
+        if (s[i] === ','){ i++; continue; }
+        const v = waarde(diepte + 1);
+        uit.push(v === JS_GEEN_WAARDE ? null : v);
+        wit();
+        if (s[i] !== ',' && s[i] !== ']') throw new Error('onverwacht teken in een lijst: ' + s.substr(i, 20));
+      }
+    }
+    function object(diepte){
+      const uit = {};
+      i++;
+      for (;;){
+        wit();
+        if (i >= n) throw new Error('een object is niet afgesloten met }');
+        if (s[i] === '}'){ i++; return uit; }
+        if (s[i] === ','){ i++; continue; }
+        const c = s[i];
+        let sleutel = c === '"' || c === "'" ? tekst() : (/[\d.]/.test(c) ? String(Number(pak(GETAL_RE))) : pak(NAAM_RE));
+        wit();
+        if (sleutel === null || s[i] !== ':'){ slaOver(',}'); continue; } // methode, spread, verkorte naam
+        i++;
+        const v = waarde(diepte + 1);
+        if (v !== JS_GEEN_WAARDE && sleutel !== '__proto__') uit[sleutel] = v;
+        wit();
+        if (s[i] !== ',' && s[i] !== '}') throw new Error('onverwacht teken in een object: ' + s.substr(i, 20));
+      }
+    }
+    while (i < n){
+      wit();
+      if (i >= n) break;
+      const begin = i;
+      const m = past(TOEWIJZING_RE);
+      if (m){
+        i += m[0].length;
+        let naam = (m[1] || m[2] || 'default').replace(/\s/g, '').replace(/^(window|self|globalThis|this|exports|module)\./, '');
+        for (;;){
+          const v = waarde(0);
+          if (v !== JS_GEEN_WAARDE) waarden.set(naam, v);
+          wit();
+          // var a = 1, b = 2
+          const meer = /^,\s*([\w$\u00c0-\uffff]+)\s*=(?![=>])/.exec(s.slice(i, i + 200));
+          if (!meer) break;
+          i += meer[0].length;
+          naam = meer[1];
+        }
+      } else if (past(FUNCTIE_RE)){
+        slaOver('{'); i++; slaOver('}'); i++; // de hele functie
+        continue;
+      } else if (s[i] === '[' || (s[i] === '{' && !waarden.size)){
+        const v = waarde(0); // alleen de gegevens, zonder naam ervoor
+        if (v !== JS_GEEN_WAARDE) waarden.set('gegevens', v);
+      } else slaOver(';}', true);
+      if (s[i] === ';' || s[i] === '}' || s[i] === ']' || s[i] === ')') i++;
+      else if (i === begin) i++;
+    }
+    return waarden;
+  }
+
+  const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
+  const isEnkel = (v) => v === null || v === undefined || typeof v !== 'object' || v instanceof Date;
+  // Maakt van een lijst of object rijen. Een object met een sleutel per ding ({"0392...": {...}}) krijgt
+  // die sleutel als eerste kolom. def (manifest, "databestanden"): {sleutel, waarde, velden, codes}.
+  function waardeNaarRijen(w, def, alle){
+    const d = def || {};
+    const codes = typeof d.codes === 'string' ? alle.get(d.codes) : d.codes;
+    const naam = (k) => (d.velden && d.velden[k]) || (/^\d+$/.test(k) && Array.isArray(d.velden) ? 'veld ' + (Number(k) + 1) : k);
+    const cel = (k, v) => {
+      let c = codes ? codes[k] : null;
+      if (typeof c === 'string') c = alle.get(c);
+      if (c && typeof v === 'number' && c[v] !== undefined) v = c[v];
+      if (v === undefined) return null;
+      if (isEnkel(v)) return v;
+      return Array.isArray(v) && v.every(isEnkel) ? v.join(', ') : JSON.stringify(v);
+    };
+    // Een object of lijst van objecten in een veld ("blok": [{corporatie: ...}]) wordt een kolom per
+    // onderdeel ("blok corporatie"); staan er meer in de lijst, dan komen de waarden achter elkaar.
+    const zetVeld = (r, k, v) => {
+      const delen = isObject(v) ? [v] : (Array.isArray(v) && v.length && v.every(isObject) ? v : null);
+      if (!delen){ r[naam(k)] = cel(k, v); return; }
+      new Set(delen.flatMap(x => Object.keys(x))).forEach(sub => {
+        const w = delen.map(x => cel(k + '.' + sub, x[sub]));
+        const kolom = (d.velden && d.velden[k + '.' + sub]) || naam(k) + ' ' + sub;
+        r[kolom] = w.length === 1 ? w[0] : w.map(x => x ?? '-').join(', ');
+      });
+    };
+    const rijen = [];
+    const voegToe = (sleutel, v) => {
+      const r = {};
+      if (sleutel !== null) r[d.sleutel || 'sleutel'] = sleutel;
+      if (isEnkel(v)) r[d.waarde || 'waarde'] = cel('waarde', v);
+      else if (Array.isArray(v)) v.forEach((x, j) => { r[Array.isArray(d.velden) || (d.velden && d.velden[j]) ? naam(String(j)) : 'veld ' + (j + 1)] = cel(String(j), x); });
+      else Object.keys(v).forEach(k => zetVeld(r, k, v[k]));
+      rijen.push(r);
+    };
+    if (Array.isArray(w)) w.forEach(v => voegToe(null, v));
+    else {
+      const sleutels = Object.keys(w);
+      // "_meta" en dergelijke tussen de echte sleutels is uitleg, geen rij.
+      const echt = sleutels.filter(k => k[0] !== '_');
+      (echt.length ? echt : sleutels).forEach(k => {
+        const v = w[k];
+        if (v === null) return;
+        if (Array.isArray(v) && v.length && v.every(isObject)) v.forEach(x => voegToe(k, x)); // meer rijen per sleutel
+        else voegToe(k, v);
+      });
+    }
+    // Elke rij dezelfde kolommen, in de volgorde waarin ze voorkomen.
+    const kolommen = new Set();
+    rijen.forEach(r => Object.keys(r).forEach(k => kolommen.add(k)));
+    const leeg = {};
+    kolommen.forEach(k => { leeg[k] = null; });
+    return rijen.map(r => Object.assign({}, leeg, r));
+  }
+  // Welke waarden zijn als tabel te gebruiken? Geeft [{naam, aantal, rijen()}], grootste eerst.
+  function tabellenUitWaarden(waarden){
+    const alsCode = new Set();
+    Object.values(M.databestanden).forEach(d => {
+      if (typeof d.codes === 'string') alsCode.add(d.codes);
+      else Object.values(d.codes || {}).forEach(c => { if (typeof c === 'string') alsCode.add(c); });
+    });
+    const uit = [];
+    const bekijk = (naam, w, diepte) => {
+      if (isEnkel(w) || alsCode.has(naam)) return;
+      const def = M.databestanden[naam];
+      if (w.type === 'FeatureCollection' && Array.isArray(w.features)){ uit.push({naam, label: naam, aantal: w.features.length, rijen: () => geojsonNaarRijen(w)}); return; }
+      const lijst = Array.isArray(w);
+      const inhoud = lijst ? w : Object.keys(w).filter(k => k[0] !== '_').map(k => w[k]).filter(v => v !== null);
+      if (!inhoud.length) return;
+      // Een "doosje" met lijsten erin (bv. {versie: 1, rijen: [...]}): de lijsten zelf aanbieden.
+      if (!lijst && !def && diepte < 3 && !(inhoud.every(isObject) || inhoud.every(Array.isArray) || inhoud.every(isEnkel))){
+        const voor = uit.length;
+        Object.keys(w).forEach(k => { if (Array.isArray(w[k]) ? w[k].some(isObject) : isObject(w[k])) bekijk(naam + '.' + k, w[k], diepte + 1); });
+        if (uit.length > voor) return;
+      }
+      uit.push({naam, label: def && def.naam ? def.naam + ' (' + naam + ')' : naam, aantal: inhoud.length, rijen: () => waardeNaarRijen(w, def, waarden)});
+    };
+    waarden.forEach((w, naam) => bekijk(naam, w, 0));
+    return uit.sort((a, b) => b.aantal - a.aantal);
+  }
+  // Laat kiezen als er meer tabellen in het bestand staan. voorkeur: naam van een eerder gekozen tabel.
+  async function kiesTabel(tabellen, bestandsNaam, voorkeur){
+    let t = tabellen.find(x => x.naam === voorkeur);
+    if (!t) t = tabellen.length === 1 ? tabellen[0] : await new Promise(klaar => {
+      toonKeuzeVenster('Welke gegevens uit "' + bestandsNaam + '"?', tabellen.map((x, i) => ({
+        waarde: String(i), naam: x.label, uitleg: x.aantal.toLocaleString('nl-NL') + ' rijen'})), '0', w => klaar(tabellen[parseInt(w, 10)]));
+    });
+    const rows = t.rijen();
+    if (!rows.length) throw new Error('"' + t.naam + '" bevat geen gegevens.');
+    return {rows, tabel: t.naam, naam: ((M.databestanden[t.naam] || {}).naam) || (/^(gegevens|default)$/.test(t.naam) ? bestandsNaam.replace(/\.[^.]+$/, '') : t.naam)};
+  }
+  // GeoJSON, JSON of JavaScript-gegevens als rijen; null als het een manifest is (dat wordt dan geladen).
+  async function leesTekstRijen(file, voorkeur){
+    const r = await leesJsonBestand(file);
+    if (r.soort === 'manifest') return null;
+    if (r.soort === 'geojson') return {rows: geojsonNaarRijen(r.obj), tabel: null, naam: file.name.replace(/\.[^.]+$/, '')};
+    return kiesTabel(r.tabellen, file.name, voorkeur);
   }
 
   function serializeerGeometrie(rows){
@@ -5275,11 +5592,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   function handleImportFile(file){
     if (TEKST_BESTAND_RE.test(file.name || '')){
-      leesJsonBestand(file).then(r => {
-        if (r.soort === 'manifest'){ laadManifestUitBestand(file); return; }
-        const rows = geojsonNaarRijen(r.obj);
-        if (!rows.length){ alert('Deze GeoJSON bevat geen features.'); return; }
-        showKoppelDialoog({rows, naam: file.name.replace(/\.[^.]+$/, ''), soort: 'bestand', bron: {bestand: file.name}, titel: 'Bestand koppelen'});
+      leesTekstRijen(file).then(r => {
+        if (!r){ laadManifestUitBestand(file); return; }
+        if (!r.rows.length){ alert('Deze GeoJSON bevat geen features.'); return; }
+        showKoppelDialoog({rows: r.rows, naam: r.naam, soort: 'bestand', bron: Object.assign({bestand: file.name}, r.tabel ? {tabblad: r.tabel} : {}), titel: 'Bestand koppelen'});
       }).catch(err => alert(err.message));
       return;
     }
@@ -5344,12 +5660,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
       return {name, rows, shared: header.filter(h => existing.has(h.toLowerCase())).length};
     });
     const best = info.reduce((a, b) => (b.shared > a.shared || (b.shared === a.shared && b.name === currentSheet && a.name !== currentSheet)) ? b : a, info[0]);
-    importSheetTitle.textContent = 'Welk tabblad uit "' + fileName + '"?';
-    importSheetList.innerHTML = info.map(s => `
-      <label style="display:flex;align-items:baseline;gap:8px;padding:6px 0;cursor:pointer;${s.rows ? '' : 'opacity:.5;'}">
-        <input type="radio" name="importSheet" value="${escapeAttr(s.name)}"${s === best ? ' checked' : ''}${s.rows ? '' : ' disabled'}>
-        <span><strong>${escapeHtml(s.name)}</strong>
-        <span style="color:#666;font-size:12px;"> &mdash; ${s.rows ? '±' + s.rows.toLocaleString('nl-NL') + ' rijen, ' + s.shared + ' kolom' + (s.shared !== 1 ? 'men' : '') + ' gelijk aan huidige data' : 'leeg'}</span></span>
+    toonKeuzeVenster('Welk tabblad uit "' + fileName + '"?', info.map(x => ({waarde: x.name, naam: x.name, uit: !x.rows,
+      uitleg: x.rows ? '±' + x.rows.toLocaleString('nl-NL') + ' rijen, ' + x.shared + ' kolom' + (x.shared !== 1 ? 'men' : '') + ' gelijk aan huidige data' : 'leeg'})), best.name, onChoose);
+  }
+  // Eén keuze uit een lijst: tabblad van een werkmap, of tabel in een JavaScript- of JSON-bestand.
+  function toonKeuzeVenster(titel, opties, gekozen, onChoose){
+    importSheetTitle.textContent = titel;
+    importSheetList.innerHTML = opties.map(o => `
+      <label style="display:flex;align-items:baseline;gap:8px;padding:6px 0;cursor:pointer;${o.uit ? 'opacity:.5;' : ''}">
+        <input type="radio" name="importSheet" value="${escapeAttr(o.waarde)}"${o.waarde === gekozen ? ' checked' : ''}${o.uit ? ' disabled' : ''}>
+        <span><strong>${escapeHtml(o.naam)}</strong>
+        <span style="color:#666;font-size:12px;"> &mdash; ${escapeHtml(o.uitleg)}</span></span>
       </label>`).join('');
     importSheetConfirmHandler = () => {
       const picked = importSheetList.querySelector('input[name="importSheet"]:checked');
@@ -8482,9 +8803,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   });
   async function leesKoppelBestand(file, tabblad){
     if (TEKST_BESTAND_RE.test(file.name || '')){
-      const r = await leesJsonBestand(file);
-      if (r.soort === 'manifest') throw new Error('Dit is een manifest, geen gegevensbestand.');
-      return geojsonNaarRijen(r.obj);
+      const r = await leesTekstRijen(file, tabblad);
+      if (!r) throw new Error('Dit is een manifest, geen gegevensbestand.');
+      return r.rows;
     }
     const wb = readWorkbookBytes(new Uint8Array(await file.arrayBuffer()), file.name);
     let naam = wb.SheetNames.includes(tabblad) ? tabblad : wb.SheetNames[0];

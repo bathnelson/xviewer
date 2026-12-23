@@ -365,6 +365,120 @@
       ]
     }
   ],
+  "databestanden": {
+    "VVE_KOPPELING": {
+      "naam": "VvE-koppeling",
+      "velden": {
+        "i": "id",
+        "vo": "verblijfsobject_id",
+        "vi": "vve_identificatie",
+        "v": "statutairenaam",
+        "k": "kvknummer",
+        "a": "aantal_woon_adr_in_vve",
+        "an": "aantal_niet_woon_adr_in_vve",
+        "ao": "aantal_overig_adr_in_vve",
+        "tw": "totaal_woon_en_niet_woon_adr",
+        "ar": "aantal_app_rechten",
+        "bt": "basiseenheidtype",
+        "hb": "hoogste_bouwlaag",
+        "lb": "laagste_bouwlaag"
+      }
+    },
+    "BAG_ADRESSEN": {
+      "naam": "BAG-adressen",
+      "sleutel": "verblijfsobject_id",
+      "codes": "BAG_ADRESSEN_CODES",
+      "velden": {
+        "s": "straatnaam",
+        "n": "huisnummer",
+        "l": "huisletter",
+        "t": "huisnummertoevoeging",
+        "p": "postcode",
+        "b": "buurt",
+        "w": "wijk",
+        "d": "stadsdeel",
+        "o": "oppervlakte",
+        "j": "bouwjaar_gerelateerd_pand",
+        "m": "monumentale_status",
+        "e": "energielabel",
+        "gp": "gerelateerd_pand_id",
+        "na": "nummeraanduiding_id",
+        "bg": "binnen_beschermd_gezicht",
+        "gd": "gebruiksdoel",
+        "ep": "erfpacht",
+        "wp": "warmteprogramma",
+        "wt": "warmteprogramma_tijdvak",
+        "we": "warmteprogramma_erfgoed",
+        "z24": "woz2024",
+        "z": "woz2025",
+        "z25": "woz2026"
+      }
+    },
+    "PANDID_WARMTEPROGRAMMA": {
+      "naam": "Warmteprogramma",
+      "sleutel": "gerelateerd_pand_id",
+      "velden": [
+        "warmteprogramma",
+        "warmteprogramma_tijdvak",
+        "warmteprogramma_erfgoed"
+      ],
+      "codes": {
+        "0": "WP_WARMTE",
+        "1": "WP_TIJDVAK"
+      }
+    },
+    "WOZ_DATA": {
+      "naam": "WOZ",
+      "sleutel": "verblijfsobject_id",
+      "velden": {
+        "2024": "woz2024",
+        "2025": "woz2025",
+        "2026": "woz2026"
+      }
+    },
+    "EP_DATA": {
+      "naam": "Energielabels",
+      "sleutel": "verblijfsobject_id",
+      "velden": {
+        "k": "energielabel"
+      }
+    },
+    "PAND_HOOGTE_DATA": {
+      "naam": "Panden 3D BAG",
+      "sleutel": "gerelateerd_pand_id",
+      "velden": {
+        "h": "hoogte"
+      }
+    },
+    "FUNDERING_DATA": {
+      "naam": "Fundering",
+      "sleutel": "gerelateerd_pand_id",
+      "waarde": "fundering"
+    },
+    "KVK_LOOKUP": {
+      "naam": "KvK-nummers",
+      "sleutel": "vve_identificatie",
+      "waarde": "kvknummer"
+    },
+    "VVE_MAPNAMEN": {
+      "naam": "Mapnamen",
+      "sleutel": "vve_identificatie",
+      "waarde": "mapnaam"
+    },
+    "BESCHERMD_GEZICHT": {
+      "naam": "Beschermd gezicht",
+      "sleutel": "vve_identificatie",
+      "waarde": "beschermd_gezicht"
+    },
+    "GESPIKKELD_DATA": {
+      "naam": "Corporatiebezit",
+      "sleutel": "vve_identificatie"
+    },
+    "VVE_DOSSIER_DATA": {
+      "naam": "Dossier",
+      "sleutel": "vve_identificatie"
+    }
+  },
   "sleutels": {
     "kolomnaam": "\\b(id|code|nummer|number|identificatie|sleutel|key|bagid|pandid|vbo|pand|ligplaats|standplaats|postcode|kvk)\\b"
   },
