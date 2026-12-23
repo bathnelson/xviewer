@@ -68,6 +68,14 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 - **GeoJSON**: openen, koppelen en exporteren. RD-coördinaten worden omgerekend (ongeveer 1 m nauwkeurig). Geometrie hangt als `__geom` aan de rij en telt niet als kolom.
 - **Kaart** (Leaflet 1.9.4, inline): Lijst / Beide / Kaart, volgt de filters, maximaal 20.000 objecten. Onder zoomniveau 15 staan vlakken als punt.
 
+## Link met voorvoegsel
+
+Op het configuratiescherm kan elke kolom als link getoond worden: de waarde komt achter een instelbaar voorvoegsel (bv. een SharePoint-map), of op de plek van `{waarde}`. Spaties en leestekens worden gecodeerd, `/` en `\` blijven mapgrenzen. Alleen `http(s)`. In het manifest: `linkVoorvoegsel` onder `velden`.
+
+## Beperkte viewer
+
+Een keuze bij Opslaan als HTML (`payload.beperkt`, `body.beperkt`). De ontvanger kan zoeken, filteren, bewaarde weergaven kiezen, exporteren, kolommen aanpassen en bestanden, BAG en WFS koppelen. Elementen met de klasse `alleen-volledig` zijn dan verborgen. Dit is geen beveiliging: data en manifest zitten in het bestand, tenzij versleuteld.
+
 ## Versleuteld opslaan
 
 Bij Opslaan als HTML kunnen het manifest en de data met een wachtwoord worden versleuteld (PBKDF2-SHA256, 250.000 iteraties, AES-GCM-256). Een kwijtgeraakt wachtwoord is niet te herstellen. Wie het wachtwoord heeft, kan ook de API-sleutels zien.
