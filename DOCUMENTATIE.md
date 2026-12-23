@@ -2,20 +2,64 @@
 
 ## Overzicht
 
-`excel-viewer.html` is een **standalone, client-side** webapplicatie (single HTML-bestand, ~4400 regels) die Excel- en CSV-bestanden inleest, omzet naar JSON, en een interactieve data-verkenner biedt met facetfilters, zoeken, sorteren, groepering en export. Geen server, geen uploads — alles draait in de browser.
+`excel-viewer.html` is een **standalone, client-side** webapplicatie (single HTML-bestand) die Excel- en CSV-bestanden inleest, omzet naar JSON, en een interactieve data-verkenner biedt met facetfilters, zoeken, sorteren, groepering en export. Bestanden worden nergens geüpload. Alleen bij een BAG- of WFS-koppeling gaan de gekozen ID's of adressen naar die server, en de kaart haalt achtergrondtegels op.
+
+De viewer zelf is **neutraal**: hij herkent alleen algemene vormen (getal, datum, e-mail, URL, komma-lijsten). Alle kennis over specifieke velden staat in een **manifest**.
+
+## Manifest
+
+Een manifest is JSON in een bestand met extensie `.inc` (ook `.dat` en `.json` worden gelezen; `.json` wordt soms door beveiliging tegengehouden). Het manifest voor Haarlem staat in `manifesten/vve-haarlem.inc`.
+
+- **Laden**: menu Manifest, of het bestand op het startscherm slepen. De browser onthoudt het laatst geladen manifest, inclusief API-sleutels (localStorage). Een manifest dat uit een versleutelde viewer komt, wordt niet onthouden.
+- **Bewerken**: Manifest > Bekijken / bewerken. Fouten in regexps worden gemeld en het oude manifest blijft dan actief.
+- **Genereren**: Manifest > Opslaan uit huidige instellingen. Dat is het actieve manifest plus `velden`, `weergave` en `koppelingen`.
+- **Inbouwen**: Manifest > Viewer met dit manifest opslaan geeft een lege viewer met het manifest erin (`#embeddedManifest`).
+
+Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze"; `{"patroon": "ID$", "hoofdletters": true}` is wel hoofdlettergevoelig.
+
+| Onderdeel | Inhoud |
+|-----------|--------|
+| `kenmerken` | Betekenis van velden, zie hieronder |
+| `categorieen` | Groepen in configuratie en filterpaneel: `sleutel`, `label`, `kolomnaam`, `ingeklapt`, `verborgen` |
+| `adres` | Regexps voor `straat`, `huisnummer`, `toevoeging`, `postcode`, `plaats`; samengevoegd tot `naam` |
+| `kolommen` | `verbergen`, `nietVerbergen`, `zoekveld`, `welFilter`, `geenFilter`, `groeperenOp`, `titel`, `knopTekst` |
+| `hierarchieen` | Gekoppelde filters, bv. stadsdeel > wijk > buurt |
+| `sleutels` | Kolomnamen die een koppelsleutel kunnen zijn |
+| `kaart` | `achtergrond`, `kleurOp` (kenmerk of kolom), en regexps `lat`, `lon`, `rdX`, `rdY` |
+| `bronnen` | WFS- en BAG-bronnen, zie hieronder |
+| `velden` | Instellingen per exacte kolomnaam; wint van de regexps |
+| `weergave`, `koppelingen` | Door de viewer geschreven. `koppelingen` is een logboek en wordt niet automatisch opnieuw uitgevoerd |
+
+**Kenmerk**: een kolom krijgt het eerste kenmerk waarvan `kolomnaam` past, of waarvan minstens `minAandeel` van de waarden aan `waarde` voldoet (en minstens één aan `waardeVereist`), tenzij `nietKolomnaam` past. `type` beperkt tot `tekst`, `getal` of `datum`. Verder: `klassen` (met `facet: "klassen"`), `splitsen`, `getalAanvullen` (voorloopnullen), `categorie`, `sleutel`, `zichtbaar`, `filter`, `doorzoekbaar`, `volgorde: "badges"`, `groepswaarde: "gemiddelde"`. `weergave.soort` is `badge` (kleuren per `waarde` of `patroon`), `link` (`url` met `{waarde}`), `valuta` of `eenheid`. Op het configuratiescherm is het kenmerk per kolom te wijzigen.
+
+**Bron**: `naam`, `soort` (`wfs` of `bag`), `url`, `laag`, `sleutel`, `omschrijving`, en zo nodig `apiSleutel`, `apiSleutelNaam`, `apiSleutelIn` (`query` of `header`). Met `"bronnenBeperken": true` vraagt de viewer alleen servers op die in `bronnen` of `toegestaneHosts` staan, ook voor kaarttegels. Dit is een afspraak, geen beveiliging: wie het manifest kan wijzigen, kan ook de lijst wijzigen.
+
+## Koppelen en kaart
+
+- **Bestand koppelen**: kies een of meer sleutelparen (kolom in de lijst = kolom in het bestand) en daarna: join in de lijst, relatie, of rijen toevoegen. Hoofdletters, spaties en voorloopnullen tellen niet mee. Een join neemt bij meer matches de eerste.
+- **Relatie**: de rijen blijven apart. De lijst krijgt een aantalkolom; een klik daarop of het detailvenster toont de gekoppelde rijen. Beheer via Koppelen > Relaties beheren.
+- **BAG**: via de WFS van PDOK, op pand- of verblijfsobject-ID of op postcode + huisnummer. Nummeraanduiding-ID's staan niet in die WFS.
+- **WFS**: alles tot een maximum, binnen het kaartbeeld, of alleen wat bij de lijst hoort. De server moet GeoJSON leveren en CORS toestaan.
+- **GeoJSON**: openen, koppelen en exporteren. RD-coördinaten worden omgerekend (ongeveer 1 m nauwkeurig). Geometrie hangt als `__geom` aan de rij en telt niet als kolom.
+- **Kaart** (Leaflet 1.9.4, inline): Lijst / Beide / Kaart, volgt de filters, maximaal 20.000 objecten. Onder zoomniveau 15 staan vlakken als punt.
+
+## Versleuteld opslaan
+
+Bij Opslaan als HTML kunnen het manifest en de data met een wachtwoord worden versleuteld (PBKDF2-SHA256, 250.000 iteraties, AES-GCM-256). Een kwijtgeraakt wachtwoord is niet te herstellen. Wie het wachtwoord heeft, kan ook de API-sleutels zien.
 
 ## Architectuur
 
 ```
 excel-viewer.html
-├── SheetJS library (inline, r7-31)      ~1000 regels geminificeerde xlsx.js
-├── CSS (r32-1037)                        Volledige styling, Excel-look
-├── HTML body (r1039-1228)                3 schermen + overlays + merge-dialog
-└── Applicatie-JS (r1229-4372)            IIFE met alle logica
+├── SheetJS en Leaflet (inline)
+├── CSS
+├── HTML body: 3 schermen + dialogen
+└── Applicatie-JS: IIFE met alle logica
+manifesten/vve-haarlem.inc    kennis over VvE- en vastgoedvelden
 ```
 
 ### Bestandsgrootte
-Het bestand is ~1MB doordat de complete **SheetJS/xlsx.js** library inline staat (regels 7-31). Dit maakt het bestand volledig zelfstandig — geen CDN of externe dependencies.
+Het bestand is ~1,4 MB doordat **SheetJS/xlsx.js** en **Leaflet** inline staan. Dit maakt het bestand volledig zelfstandig — geen CDN of externe dependencies.
 
 ## Drie schermen (flow)
 
@@ -57,15 +101,12 @@ Analyseert alle waarden per kolom en detecteert automatisch:
 | Wat | Hoe |
 |-----|-----|
 | **Datatype** | getal / datum / boolean / tekst |
-| **BAG-ID's** | 16-cijferige codes → klikbare links naar adresverkenner.nl |
 | **E-mailadressen** | user@domein.nl → facetfilter op domeinnaam |
 | **URL's** | http(s)/www → klikbare links |
-| **Energielabels** | A+ t/m G → gekleurde badges |
-| **Financiele velden** | prijs/bedrag/kosten → euro-opmaak |
-| **Bouwjaarperiodes** | Kolomnaam met bouwjaar/bouwperiode, óf ≥70% van de waarden is precies een 4-cijferig jaartal → bouwjaarklassen. Niet bij namen als Jaartal, Boekjaar, Postcode, Datum, Nummer, Code (`NOT_BOUWJAAR_NAME_RE`); die krijgen een gewoon bereik- of waardenfilter |
+| **Kenmerken** | uit het manifest: energielabel, bouwjaar, BAG-ID, bedrag, ... |
 | **Komma-gescheiden waarden** | "waarde1, waarde2" → multi-select facet |
 | **Basis(specificatie)** | "woning (boven)" → parts-facet |
-| **Adresvelden** | straat/huisnr/postcode/plaats → samengesteld adres |
+| **Adresvelden** | uit het manifest (`adres`) → samengesteld adres |
 
 ### Facetfilters (`buildFacetPanel`, `renderFacetBody`)
 Zes facet-typen:
@@ -75,7 +116,7 @@ Zes facet-typen:
 | `values` | Checkbox-lijst van unieke waarden met tellingen |
 | `multi` | Voor komma-gescheiden waarden: elke token apart filterbaar |
 | `range` | Min/max slider (numeriek of datum), met preset-knoppen (bv. bouwjaarklassen) |
-| `buckets` | Voorgedefinieerde periodeklassen als checkboxes (bv. bouwjaarklassen met beschrijving, of "Mini/Klein/Groot" voor aantal woningen). Gebruikt `RANGE_PRESETS` |
+| `buckets` | Voorgedefinieerde periodeklassen als checkboxes (bv. bouwjaarklassen met beschrijving, of "Mini/Klein/Groot" voor aantal woningen). Klassen komen uit het manifest |
 | `parts` | Basis + specificatie apart filterbaar ("woning (boven)" → filter op "woning" of op "boven") |
 | `emailDomain` | Extraheert het domein uit e-mailadressen (bv. "jan@gmail.com" → "gmail.com") en toont als checkbox-lijst |
 
@@ -119,6 +160,7 @@ Facetten tonen **live tellingen** die meebewegen met andere actieve filters (cro
 ### Paginering
 - Standaard 50 rijen per pagina (`PAGE_SIZE`)
 - Aparte paginering voor platte en gegroepeerde weergave
+- De kolom "Aantal" bij groeperen kan uit via het menu Kolommen; het aantal staat dan achter de groepsnaam
 - "Alles uitklappen" / "Alles inklappen" knoppen bij groepering
 
 ## Menubalk (Excel-stijl)
@@ -126,59 +168,13 @@ Facetten tonen **live tellingen** die meebewegen met andere actieve filters (cro
 | Menu | Item | Functie |
 |------|------|---------|
 | **Bestand** | Open... | Nieuw bestand laden (reset alles) |
-| | Bestand toevoegen... | Extra bestand samenvoegen met huidige data (zie *Bestand toevoegen*) |
+| | Bestand toevoegen... | Extra bestand samenvoegen met huidige data (zie *Koppelen en kaart*) |
 | | Opslaan als HTML | Download standalone HTML met data + config erin |
 | | Export → Excel/CSV/JSON | Exporteert huidige (gefilterde) data |
 | | Excel per regel... | Exporteert elke (gefilterde) rij als apart .xlsx-bestand in een ZIP (zie *Excel per regel*) |
 | **Weergave** | Kolommen aanpassen | Terug naar configuratiescherm |
 | | Filters aanpassen | Zet facet-edit-modus aan |
 | | Opslaan | Alias voor "Opslaan als HTML" |
-
-### Bestand toevoegen (`handleImportFile`)
-
-Via **Bestand → Bestand toevoegen...** kan een tweede Excel- of CSV-bestand worden samengevoegd met de al geladen data.
-
-**Tabblad kiezen** (`showImportSheetPicker`): heeft het bestand meerdere tabbladen, dan verschijnt een keuzevenster met per tabblad het geschatte aantal rijen en hoeveel kolomnamen overeenkomen met de huidige data. Het tabblad met de meeste overeenkomende kolommen staat voorgeselecteerd (bij gelijkspel het tabblad met dezelfde naam als het huidige); lege tabbladen zijn niet te kiezen.
-
-De app analyseert daarna de kolommen van beide bestanden en biedt twee modi:
-
-#### 1. Rijen toevoegen (append + deduplicatie)
-
-Wanneer het importbestand dezelfde kolomstructuur heeft als de bestaande data (of er geen geschikte sleutelkolom is), worden de rijen samengevoegd. **Identieke rijen** worden automatisch overgeslagen op basis van een fingerprint van alle gedeelde kolommen (`rowFingerprint`). Na afloop toont een melding hoeveel rijen zijn toegevoegd en hoeveel zijn overgeslagen.
-
-#### 2. Kolommen koppelen (LEFT JOIN)
-
-Wanneer de app een **gedeelde sleutelkolom** herkent én het importbestand **nieuwe kolommen** bevat, verschijnt een keuze-dialog:
-
-| Optie | Werking |
-|-------|---------|
-| **Rijen toevoegen** | Append + deduplicatie (zie boven) |
-| **Kolommen koppelen** | LEFT JOIN: verrijkt bestaande rijen met kolommen uit het importbestand, gekoppeld op de gekozen sleutel |
-
-**Voorbeeld**: dataset met PandID, Adres, Bouwjaar + importbestand met PandID, Energielabel, WOZ_waarde → na koppeling op PandID heeft elke rij alle 5 kolommen. Rijen zonder match krijgen lege waarden voor de nieuwe kolommen.
-
-#### Sleuteldetectie (`detectSharedKeys`)
-
-Een kolom wordt als potentiële sleutel herkend wanneer:
-
-1. **Naamherkenning** — de kolomnaam matcht `KEY_NAME_HINTS`: id, code, nummer, number, identificatie, sleutel, key, bagid, pandid, vbo, pand, ligplaats, standplaats, postcode, kvk
-2. **Uniekheid** — minstens 85% van de waarden in beide bestanden is uniek (`KEY_UNIQUENESS_MIN = 0.85`)
-3. **Overlap** — er is daadwerkelijke overlap tussen de waarden in beide bestanden
-
-De dialog toont per sleuteloptie hoeveel rijen matchen (bv. "PandID (4 van 5 matchen)").
-
-#### JOIN-logica (`executeJoin`)
-
-- **Type**: LEFT JOIN (alle bestaande rijen blijven behouden)
-- Bouwt een index op het importbestand per sleutelwaarde (`normalizeKeyValue`: trim, lowercase)
-- Loopt over bestaande rijen en voegt de nieuwe kolommen toe uit de gematchte importrij
-- Niet-gematchte rijen krijgen `null` voor de nieuwe kolommen
-
-#### Na import
-
-- Kolommen worden opnieuw gedetecteerd (`detectColumns`)
-- Nieuwe kolommen krijgen automatisch een `fieldConfig`-entry
-- Alleen als er **nieuwe kolommen** zijn bijgekomen gaat de app naar het configuratiescherm; anders direct terug naar de viewer
 
 ### "Opslaan als HTML" (`buildConfiguredHtmlString`)
 Slaat een complete kopie van de pagina op (`PRISTINE_HTML`, vastgelegd bij laden) met de huidige data + configuratie geserializeerd in het `#embeddedData` script-element. Bij heropenen wordt dit herkend door `tryRestoreEmbeddedData()` en springt de app direct naar de viewer.
@@ -187,6 +183,7 @@ Slaat een complete kopie van de pagina op (`PRISTINE_HTML`, vastgelegd bij laden
 - **XLSX**: maakt nieuw workbook via SheetJS
 - **CSV**: met UTF-8 BOM (zodat Excel NL-tekens goed leest)
 - **JSON**: pretty-printed
+- **GeoJSON**: rijen met hun geometrie
 - Exporteert altijd de **gefilterde** rijen
 
 ### Excel per regel
@@ -213,18 +210,6 @@ Via **Bestandsnaam uit veld** kies je welke kolom de bestandsnaam levert (standa
 | Rood | `#c0392b` |
 
 Keuze wordt opgeslagen in het HTML-export-bestand.
-
-## Domeinspecifieke intelligentie
-
-De app is geoptimaliseerd voor **VvE/vastgoed-data** (maar werkt met elk Excel-bestand):
-
-- **BAG-identificaties**: 16-cijferige codes worden herkend en linken naar adresverkenner.nl (`?bagid=...`). Als de rij een gemeente/plaats-kolom bevat met "Haarlem", wordt `&haarlem` aan de URL toegevoegd
-- **Energielabels**: A+ t/m G met kleurcodes (groen→rood)
-- **Bouwjaarklassen**: voorgedefinieerde periodes gebaseerd op bouwbesluit-wijzigingen
-- **Adresaggregatie**: losse straat/huisnr/postcode/plaats-kolommen worden samengevoegd tot een "Adres (samengesteld)"-kolom
-- **Statutaire naam**: wordt automatisch als niveau-1 rijgroepering voorgesteld
-- **E-mailadressen**: kolommen met e-mailadressen worden herkend, het domein (deel na @) wordt automatisch als facetfilter aangeboden
-- **Financiele velden**: herkend op kolomnaam (prijs, bedrag, kosten, WOZ, etc.) → euro-opmaak
 
 ## State-variabelen
 
