@@ -999,12 +999,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
   .theme-swatch:hover{transform:scale(1.1);}
   .theme-swatch.active{border-color:var(--text);}
-  .config-footer{
-    margin-top:18px;
+  .config-balk{
+    position:sticky;
+    top:0;
+    z-index:15;
     display:flex;
-    justify-content:space-between;
+    flex-wrap:wrap;
     align-items:center;
+    gap:8px;
+    margin-bottom:14px;
+    padding:10px 0;
+    background:var(--bg);
+    border-bottom:1px solid var(--border);
   }
+  .config-balk .result-count{margin-right:auto;white-space:normal;}
   .config-search{
     width:100%;
     max-width:420px;
@@ -1758,6 +1766,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .dlg-body input.vol{width:100%;box-sizing:border-box;}
   .dlg-footer{padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;align-items:center;}
   .dlg-footer .links{margin-right:auto;}
+  .dlg-footer button{white-space:nowrap;flex:none;}
   .dlg-hint{font-size:12px;color:var(--text-muted);margin:4px 0;}
   .dlg-fout{color:#b3261e;font-size:12px;white-space:pre-wrap;margin-top:6px;}
   .dlg-ok{color:#1e7a44;font-size:12px;margin-top:6px;}
@@ -1765,12 +1774,28 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .keuze.uit{opacity:.5;cursor:not-allowed;}
   .keuze small{display:block;color:var(--text-muted);font-size:12px;font-weight:400;}
   .sleutel-paar{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap;}
+  .regel-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;}
+  .regel-item > span{flex:1;min-width:0;overflow-wrap:anywhere;}
+  .regel-item small{display:block;color:var(--text-muted);font-size:12px;}
+  .regel-item small.dlg-fout{color:#b3261e;margin-top:2px;}
+  .regel-item small.dlg-ok{color:#1e7a44;margin-top:2px;}
+  .regel-item button{flex:none;}
+  #bkFormule{width:100%;box-sizing:border-box;font-family:Consolas,Menlo,monospace;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:6px 8px;resize:vertical;}
+  #weergavenMenu{width:320px;max-height:60vh;}
+  .weergave-regel{display:flex;align-items:center;gap:4px;}
+  .weergave-kies{flex:1;min-width:0;width:100%;text-align:left;border:none;background:none;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12.5px;}
+  .weergave-kies:hover{background:var(--accent-light);}
+  .weergave-kies small{display:block;color:var(--text-muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .weergave-nieuw{border-top:1px solid var(--border);margin-top:6px;padding:8px 4px 0;font-size:12.5px;}
+  .weergave-nieuw input[type=text]{flex:1;min-width:0;margin-top:4px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;}
   .kolom-vinkjes{columns:2;font-size:12px;max-height:170px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px 8px;}
   .kolom-vinkjes label{display:block;break-inside:avoid;}
   textarea.manifest-tekst{width:100%;box-sizing:border-box;min-height:52vh;font-family:Consolas,Menlo,monospace;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:8px;}
   .badge-rest{color:var(--text-muted);font-size:11px;}
   .relatie-knop{border:1px solid var(--border);background:#fff;border-radius:10px;padding:0 8px;font-size:11.5px;cursor:pointer;color:var(--accent-dark);}
   .relatie-knop:hover{background:var(--accent-light);}
+  .row-detail-overlay.breed .row-detail-card{max-width:900px;}
+  #relatieDialog:not(.formulier) .row-detail-card{max-width:900px;}
   .relatie-sectie{margin:10px 0 4px;}
   .relatie-sectie h4{margin:12px 0 6px;font-size:13px;}
   .relatie-tabel-wrap{overflow:auto;max-height:40vh;border:1px solid var(--border);border-radius:6px;}
@@ -1974,8 +1999,38 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 </div>
+<div class="row-detail-overlay" id="koppelDialog">
+  <div class="row-detail-card dlg-wide">
+    <div class="row-detail-header">
+      <h3>Koppelingen uitvoeren</h3>
+      <button type="button" class="icon-btn" data-sluit="koppelDialog">&times;</button>
+    </div>
+    <div class="dlg-body" id="koppelBody"></div>
+    <input type="file" id="koppelBestandInput" accept=".xlsx,.xls,.csv,.geojson,.json" style="display:none">
+    <div class="dlg-footer">
+      <span class="links dlg-hint">Alleen de sleutelwaarden (BAG-ID's, adressen) gaan naar de server.</span>
+      <button type="button" class="small" data-sluit="koppelDialog">Sluiten</button>
+      <button type="button" class="primary" id="btnKoppelAlles" title="Alle BAG- en WFS-koppelingen; bestanden kies je zelf">Alles uitvoeren</button>
+    </div>
+  </div>
+</div>
+<div class="row-detail-overlay" id="berekendDialog">
+  <div class="row-detail-card dlg-wide">
+    <div class="row-detail-header">
+      <h3>Berekende kolommen</h3>
+      <button type="button" class="icon-btn" data-sluit="berekendDialog">&times;</button>
+    </div>
+    <div class="dlg-body" id="berekendBody"></div>
+    <div class="dlg-footer">
+      <span class="links" id="berekendMelding"></span>
+      <button type="button" class="small" id="btnBerekendNieuw">Nieuwe kolom</button>
+      <button type="button" class="small" data-sluit="berekendDialog">Sluiten</button>
+      <button type="button" class="primary" id="btnBerekendOpslaan">Kolom toevoegen</button>
+    </div>
+  </div>
+</div>
 <div class="row-detail-overlay" id="relatieDialog">
-  <div class="row-detail-card dlg-wide" style="max-width:900px !important;">
+  <div class="row-detail-card">
     <div class="row-detail-header">
       <h3 id="relatieTitel">Gekoppelde rijen</h3>
       <button type="button" class="icon-btn" data-sluit="relatieDialog">&times;</button>
@@ -2019,6 +2074,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="menu-dropdown">
       <button type="button" class="menu-item needs-data disabled" id="miViewColumns" title="Kies per kolom of deze zichtbaar, doorzoekbaar en/of filterbaar is">Kolommen aanpassen</button>
       <button type="button" class="menu-item needs-data disabled" id="miViewFilters" title="Filterpaneel in bewerkmodus: facetten toevoegen, verwijderen of van type wijzigen">Filters aanpassen</button>
+      <button type="button" class="menu-item needs-data disabled" id="miBerekend" title="Kolommen toevoegen met een formule, bv. WOZ-waarde per m2">Berekende kolommen...</button>
       <div class="menu-sep"></div>
       <button type="button" class="menu-item needs-data disabled" id="miViewSave" title="Slaat de huidige weergave (kolommen, filters en data) op als HTML-bestand">Opslaan</button>
     </div>
@@ -2030,6 +2086,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBag" title="Gegevens uit de BAG ophalen op BAG-ID of postcode + huisnummer">BAG-gegevens...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelWfs" title="Een laag uit een WFS-server koppelen">WFS-laag...</button>
       <div class="menu-sep"></div>
+      <button type="button" class="menu-item needs-data disabled" id="miKoppelHerhaal" title="Koppelingen uit het manifest of van eerder (opnieuw) uitvoeren op deze lijst">Koppelingen opnieuw uitvoeren...</button>
       <button type="button" class="menu-item needs-data disabled" id="miRelaties" title="Bekijk of verwijder gekoppelde relaties">Relaties beheren...</button>
     </div>
   </div>
@@ -2081,6 +2138,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- SCREEN 2: column / facet config -->
   <div id="configScreen">
+    <div class="config-balk">
+      <span class="result-count" id="configRowCount"></span>
+      <button type="button" class="small" id="btnConfigKoppel" style="display:none;" title="Voer de koppelingen uit het manifest (BAG, WFS, bestanden) uit op deze lijst"></button>
+      <button type="button" class="small" id="btnConfigBerekend" title="Kolommen toevoegen met een formule">Berekende kolommen...</button>
+      <button class="primary" id="btnApplyConfig">Toepassen &amp; bekijken &rarr;</button>
+    </div>
     <div class="config-intro">
       <h2>Configureer velden</h2>
       <p>Kies per kolom of deze doorzoekbaar is (vrije tekst), als facet-filter getoond wordt (en met welk filtertype), en/of zichtbaar is in de tabel. Velden zijn gegroepeerd per categorie; technische/id-achtige velden staan standaard ingeklapt en verborgen in de tabel. Met "Groep / niveau" maak je zelf een groepsindeling voor het filterpaneel. Dit is later ook aan te passen via het menu Weergave &gt; Kolommen aanpassen.</p>
@@ -2108,10 +2171,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <input type="text" id="configSearchInput" class="config-search" placeholder="Zoek een kolom op naam...">
     </div>
     <div id="colConfigGroups"></div>
-    <div class="config-footer">
-      <span class="result-count" id="configRowCount"></span>
-      <button class="primary" id="btnApplyConfig">Toepassen &amp; bekijken &rarr;</button>
-    </div>
   </div>
 
   <!-- SCREEN 3: viewer -->
@@ -2134,6 +2193,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
             <button type="button" class="search-clear-btn" id="btnClearSearch" title="Zoekopdracht wissen" aria-label="Zoekopdracht wissen">&times;</button>
           </div>
           <span class="result-count" id="resultCount"></span>
+          <div class="col-toggle-wrap">
+            <button class="small" id="btnWeergaven" title="Filters, zoektekst en sortering bewaren onder een naam en later terughalen">Weergaven &#9662;</button>
+            <div class="col-toggle-menu" id="weergavenMenu"></div>
+          </div>
           <div class="col-toggle-wrap">
             <button class="small" id="btnColumns">Kolommen &#9662;</button>
             <div class="col-toggle-menu" id="colToggleMenu"></div>
@@ -2248,7 +2311,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // De viewer zelf herkent alleen algemene vormen (getal, datum, e-mail, URL, komma-lijsten,
   // "basis (specificatie)"). Alles wat over de betekenis van velden gaat (energielabels,
   // bouwjaarklassen, BAG-ID's, adressen, gebiedsindelingen, welke kolommen verborgen zijn, ...)
-  // komt uit een manifest (JSON). Zie manifesten/vve-haarlem.json en DOCUMENTATIE.md.
+  // komt uit een manifest (JSON). Zie manifesten/vve-haarlem.inc en DOCUMENTATIE.md.
   // Regexps in een manifest zijn tekst; standaard telt hoofdletter/kleine letter niet mee.
   // Een regexp mag ook een lijst zijn (één ervan moet passen) of {"patroon": "...", "hoofdletters": true}.
   // =====================================================================================
@@ -2272,6 +2335,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     velden: {}
   };
   const MANIFEST_OPSLAG_SLEUTEL = 'xviewer.manifest';
+  let manifestOpslagBijwerken = true; // false als het manifest of de data uit deze HTML zelf komt
   let manifestWasVersleuteld = false; // dan bewaren we het nooit leesbaar in de browseropslag
   let manifestBron = null;   // het manifest zoals geladen (JSON-object), null = neutraal
   let M = compileManifest(null); // gecompileerde vorm, zie compileManifest()
@@ -2374,6 +2438,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
       niveaus: (h.niveaus || []).map(n => normalizeGeoName(n)),
       achtervoegsels: (h.achtervoegsels || []).map(n => normalizeGeoName(n))
     })).filter(h => h.niveaus.length > 1);
+    const objecten = (lijst) => (Array.isArray(lijst) ? lijst : []).filter(x => x && typeof x === 'object');
+    const berekend = [];
+    objecten(m.berekend).forEach((d, i) => {
+      const naam = String(d.naam || '').trim();
+      if (!naam || !d.formule) fouten.push('berekend ' + (i + 1) + ': naam en formule zijn verplicht');
+      else if (berekend.some(b => b.naam === naam)) fouten.push('berekend: "' + naam + '" komt twee keer voor');
+      else berekend.push(Object.assign({}, d, {naam, formule: String(d.formule)}));
+    });
+    const koppelingen = objecten(m.koppelingen);
+    koppelingen.forEach((k, i) => [...(k.sleutels || []), (k.bron || {}).opzoeken || {}].forEach(s => rx(s.lijstPatroon, 'koppeling ' + (i + 1) + ', lijstPatroon')));
+    const weergaven = objecten(m.weergaven).filter(w => w.naam).map(w => Object.assign({}, w, {naam: String(w.naam)}));
     const sleutelNaam = rx((m.sleutels && m.sleutels.kolomnaam) || NEUTRAAL_MANIFEST.sleutels.kolomnaam, 'sleutels.kolomnaam');
     const kaart = Object.assign({}, m.kaart || {});
     kaart.lat = rx(kaart.lat || '^(lat|latitude|breedtegraad|y_?wgs84)$', 'kaart.lat');
@@ -2389,6 +2464,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       toegestaneHosts: (Array.isArray(m.toegestaneHosts) ? m.toegestaneHosts : []).map(h => String(h).toLowerCase().trim()).filter(Boolean),
       velden: (m.velden && typeof m.velden === 'object') ? m.velden : {},
       weergave: (m.weergave && typeof m.weergave === 'object') ? m.weergave : {},
+      berekend, koppelingen, weergaven,
       fouten
     };
   }
@@ -2402,8 +2478,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const opt = opties || {};
     const gecompileerd = compileManifest(bron);
     if (gecompileerd.fouten.length && !opt.ookMetFouten) return gecompileerd.fouten;
+    // Wat zonder manifest is gemaakt (formules, weergaven, koppelingen) gaat mee naar het eerste manifest.
+    const los = (!manifestBron && bron) ? {berekend: M.berekend, weergaven: M.weergaven} : {};
     manifestBron = bron || null;
     M = gecompileerd;
+    if (opt.onthouden !== false) manifestOpslagBijwerken = true;
+    Object.keys(los).forEach(deel => {
+      const extra = los[deel].filter(x => !M[deel].some(y => y.naam === x.naam));
+      if (!extra.length) return;
+      M[deel] = [...M[deel], ...extra];
+      manifestBron = Object.assign({}, manifestBron, {[deel]: M[deel]});
+      M.bron = manifestBron;
+    });
     if (opt.onthouden !== false && !manifestWasVersleuteld){
       try {
         if (manifestBron) localStorage.setItem(MANIFEST_OPSLAG_SLEUTEL, JSON.stringify(manifestBron));
@@ -2568,7 +2654,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (k && k.zichtbaar !== null) visible = k.zichtbaar;
     if (isZoek) visible = false;
     if (c.hasImages) visible = true;
-    if (c.isRelatie) visible = true;
+    if (c.isRelatie || c.berekend) visible = true;
 
     let facet = c.suggestFacet;
     let facetType = c.suggestFacetType;
@@ -3185,6 +3271,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // manifest toepassen en het configuratiescherm tonen.
   function verwerkBasis(){
     updateProgress(70, 'Kolommen detecteren...');
+    actieveWeergave = null;
+    weergaveTerug = null;
     nextTick(() => {
       columns = detectColumns(rawRows);
       const descriptions = (headerRowInfo && headerRowInfo.descriptions) || {};
@@ -3193,9 +3281,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       nextTick(() => {
         applyAddressAggregation();
         columns.forEach(c => { c.category = classifyColumn(c); });
+        fieldConfig = {};
+        berekenKolommen();
         updateProgress(92, 'Configuratiescherm opbouwen...');
         nextTick(() => {
-          fieldConfig = {};
           configSearchQuery = '';
           configSearchInput.value = '';
           columns.forEach(c => { fieldConfig[c.name] = defaultFieldConfig(c); });
@@ -3325,8 +3414,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
   const PARTS_MIN_FRACTION = 0.5;
 
-  function detectColumns(rows){
-    const names = Object.keys(rows[0] || {});
+  // alleen: beperk de herkenning tot deze kolomnamen (standaard alle kolommen).
+  function detectColumns(rows, alleen){
+    const names = alleen || Object.keys(rows[0] || {});
     const n = rows.length;
     return names.map(name => {
       let numCount=0, dateCount=0, boolCount=0, nonNull=0, commaLikeCount=0, urlLikeCount=0, emailLikeCount=0;
@@ -3741,6 +3831,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     renderRowGroupLevelsConfig();
     renderHeaderRowConfig();
     renderThemePickerConfig();
+    werkKoppelKnopBij();
     colConfigGroups.innerHTML = '';
     const query = configSearchQuery.trim().toLowerCase();
     const visibleCols = query ? columns.filter(c => c.name.toLowerCase().includes(query)) : columns;
@@ -3897,7 +3988,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // Gedeeld tussen: (a) de "Toepassen & bekijken"-knop in de configurator, en (b) het automatisch
   // herstellen van een eerder "Opslaan als HTML"-bestand (waar columns/fieldConfig/rawRows al
   // klaarstaan, maar de gebruiker de configurator niet opnieuw hoeft te doorlopen).
-  function buildViewerFromConfig(){
+  // weergave (optioneel): filters, zoektekst en sortering die meteen weer gelden, zie vangWeergave().
+  function buildViewerFromConfig(weergave){
     showProgress(10, 'Viewer opbouwen...');
     groupTreeGeneration++; // maakt een eventuele oude groep-boom-cache (van vóór dit (her)opbouwen) ongeldig
     facetEditMode = false;
@@ -3910,6 +4002,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       searchInput.value = '';
       updateSearchClearVisibility();
       sortState = {col:null, dir:1};
+      if (weergave) herstelFilterStaat(weergave);
       currentPage = 1;
       groupExpandedPaths = new Set();
       updateProgress(30, 'Zoekindex opbouwen...');
@@ -3933,7 +4026,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
       });
     });
   }
-  btnApplyConfig.addEventListener('click', buildViewerFromConfig);
+  btnApplyConfig.addEventListener('click', () => {
+    actieveWeergave = null;
+    weergaveTerug = null;
+    buildViewerFromConfig();
+  });
 
   btnBackToConfig.addEventListener('click', () => {
     renderConfigScreen();
@@ -4372,49 +4469,53 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const log = {soort: k.soort || 'bestand', naam: k.naam || '', bron: k.bron || null, modus,
       sleutels: paren.map(p => ({lijst: p.basis, bron: p.import})), wanneer: new Date().toISOString()};
     if (modus === 'append'){
-      koppelLog.push(log);
-      executeAppend(k.rows, importVelden);
+      executeAppend(k.rows, importVelden, log);
     } else if (modus === 'join'){
       const kolommen = [...mergeDialogBody.querySelectorAll('.kv:checked')].map(el => el.value);
-      const prefix = mergeDialogBody.querySelector('#koppelPrefix').value;
-      log.kolommen = kolommen; if (prefix) log.voorvoegsel = prefix;
-      koppelLog.push(log);
-      executeJoin(k.rows, paren, kolommen, prefix, mergeDialogBody.querySelector('#koppelGeom').checked);
+      executeJoin(k.rows, paren, kolommen, mergeDialogBody.querySelector('#koppelPrefix').value, mergeDialogBody.querySelector('#koppelGeom').checked, log);
     } else {
-      const naam = mergeDialogBody.querySelector('#koppelRelatieNaam').value.trim() || 'Gekoppeld';
-      log.relatie = naam;
-      koppelLog.push(log);
-      executeRelatie(k.rows, paren, naam);
+      executeRelatie(k.rows, paren, mergeDialogBody.querySelector('#koppelRelatieNaam').value.trim() || 'Gekoppeld', log);
     }
   });
 
-  function executeJoin(importRows, paren, kolommen, prefix, geomOvernemen){
+  // Zet kolommen uit importRows in de lijst. opties: {prefix, geom, als: {bronveld: kolomnaam}, eigen: kolommen
+  // van een eerdere uitvoering die overschreven mogen worden}.
+  function voegJoinToe(importRows, paren, kolommen, opties){
+    const {prefix = '', geom = true, als = null, eigen = []} = opties || {};
+    const basisNamen = new Set(columns.map(c => c.name));
+    eigen.forEach(n => basisNamen.delete(n));
+    // Doelnaam per importkolom; bestaat die al, dan een volgnummer erachter.
+    const doel = {};
+    kolommen.forEach(n => {
+      const wens = (als && als[n]) || prefix + n;
+      let naam = wens;
+      if (basisNamen.has(naam) && paren.some(p => p.basis === naam && p.import === n)) return; // sleutel zelf niet nog eens
+      let i = 2;
+      while (basisNamen.has(naam)) naam = wens + ' (' + (i++) + ')';
+      basisNamen.add(naam);
+      doel[n] = naam;
+    });
+    const idx = indexOp(importRows, paren.map(p => p.import));
+    let matched = 0, unmatched = 0;
+    rawRows.forEach(row => {
+      const key = samengesteldeSleutel(row, paren.map(p => p.basis));
+      const lijst = key !== null ? idx.get(key) : null;
+      const match = lijst ? lijst[0] : null;
+      Object.keys(doel).forEach(n => { row[doel[n]] = match && match[n] !== undefined ? match[n] : null; });
+      if (match){
+        matched++;
+        copyImages(match, row, Object.keys(doel));
+        if (geom && !rowGeom(row) && rowGeom(match)) setGeom(row, rowGeom(match));
+      } else unmatched++;
+    });
+    return {doel, matched, unmatched};
+  }
+
+  function executeJoin(importRows, paren, kolommen, prefix, geomOvernemen, log){
     showProgress(30, 'Kolommen koppelen...');
     nextTick(() => {
-      const basisNamen = new Set(columns.map(c => c.name));
-      // Doelnaam per importkolom; bestaat die al, dan een volgnummer erachter.
-      const doel = {};
-      kolommen.forEach(n => {
-        let naam = (prefix || '') + n;
-        if (basisNamen.has(naam) && paren.some(p => p.basis === naam && p.import === n)) return; // sleutel zelf niet nog eens
-        let i = 2;
-        while (basisNamen.has(naam)) naam = (prefix || '') + n + ' (' + (i++) + ')';
-        basisNamen.add(naam);
-        doel[n] = naam;
-      });
-      const idx = indexOp(importRows, paren.map(p => p.import));
-      let matched = 0, unmatched = 0;
-      rawRows.forEach(row => {
-        const key = samengesteldeSleutel(row, paren.map(p => p.basis));
-        const lijst = key !== null ? idx.get(key) : null;
-        const match = lijst ? lijst[0] : null;
-        Object.keys(doel).forEach(n => { row[doel[n]] = match && match[n] !== undefined ? match[n] : null; });
-        if (match){
-          matched++;
-          copyImages(match, row, Object.keys(doel));
-          if (geomOvernemen && !rowGeom(row) && rowGeom(match)) setGeom(row, rowGeom(match));
-        } else unmatched++;
-      });
+      const {doel, matched, unmatched} = voegJoinToe(importRows, paren, kolommen, {prefix, geom: geomOvernemen});
+      registreerKoppeling(Object.assign(log, {kolommen, voorvoegsel: prefix || '', geometrie: !!geomOvernemen, kolommenAls: doel}));
       const nieuw = Object.values(doel);
       naImport(nieuw, nieuw.length + ' kolom' + (nieuw.length !== 1 ? 'men' : '') + ' gekoppeld\n' + matched + ' rij' + (matched !== 1 ? 'en' : '') + ' verrijkt' + (unmatched ? ', ' + unmatched + ' zonder match' : ''));
     });
@@ -4433,23 +4534,29 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const key = samengesteldeSleutel(row, rel.basisSleutels);
     return key !== null ? (rel.index.get(key) || []) : [];
   }
-  function executeRelatie(importRows, paren, naam){
+  // vervang: een bestaande relatie waarvan de rijen ververst worden (de aantalkolom blijft dezelfde).
+  function voegRelatieToe(importRows, paren, naam, vervang){
+    const rel = vervang || {
+      id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      naam, telKolom: relatieTelKolom(naam)
+    };
+    Object.assign(rel, {rows: importRows, kolommen: [...new Set(importRows.flatMap(r => Object.keys(r)))],
+      basisSleutels: paren.map(p => p.basis), relSleutels: paren.map(p => p.import)});
+    indexeerRelatie(rel);
+    if (!vervang) relaties.push(rel);
+    let met = 0;
+    rawRows.forEach(row => {
+      const n = relatieRijenVoor(rel, row).length;
+      row[rel.telKolom] = n;
+      if (n) met++;
+    });
+    return {rel, met};
+  }
+  function executeRelatie(importRows, paren, naam, log){
     showProgress(30, 'Relatie "' + naam + '" leggen...');
     nextTick(() => {
-      const rel = {
-        id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        naam, rows: importRows, kolommen: Object.keys(importRows[0] || {}),
-        basisSleutels: paren.map(p => p.basis), relSleutels: paren.map(p => p.import),
-        telKolom: relatieTelKolom(naam)
-      };
-      indexeerRelatie(rel);
-      relaties.push(rel);
-      let met = 0;
-      rawRows.forEach(row => {
-        const n = relatieRijenVoor(rel, row).length;
-        row[rel.telKolom] = n;
-        if (n) met++;
-      });
+      const {rel, met} = voegRelatieToe(importRows, paren, naam);
+      registreerKoppeling(Object.assign(log, {relatie: naam}));
       naImport([rel.telKolom], 'Relatie "' + naam + '" gelegd: ' + met + ' rij' + (met !== 1 ? 'en' : '') + ' in de lijst hebben gekoppelde rijen (' + importRows.length + ' rijen in totaal).');
     });
   }
@@ -4458,6 +4565,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const rel = relaties.find(r => r.id === id);
     if (!rel) return;
     relaties = relaties.filter(r => r !== rel);
+    alleKoppelingen().filter(k => k.modus === 'relatie' && (k.relatie || k.naam) === rel.naam).forEach(vergeetKoppeling);
     rawRows.forEach(row => { delete row[rel.telKolom]; });
     columns = columns.filter(c => c.name !== rel.telKolom);
     delete fieldConfig[rel.telKolom];
@@ -4490,7 +4598,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
     relaties.forEach(rel => rawRows.forEach(row => { row[rel.telKolom] = relatieRijenVoor(rel, row).length; }));
     const toelichting = {};
     columns.forEach(c => { if (c.description) toelichting[c.name] = c.description; });
-    columns = detectColumns(rawRows);
+    const berekend = columns.filter(c => c.berekend);
+    const berekendeNamen = new Set(berekend.map(c => c.name));
+    columns = detectColumns(rawRows, Object.keys(rawRows[0] || {}).filter(n => !berekendeNamen.has(n)));
     columns.forEach(c => { if (toelichting[c.name]) c.description = toelichting[c.name]; });
     const telKolommen = new Set(relaties.map(r => r.telKolom));
     columns.forEach(c => {
@@ -4498,18 +4608,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
     });
     applyAddressAggregation();
     columns.forEach(c => { c.category = classifyColumn(c); });
+    columns.push(...berekend); // berekenKolommen vervangt deze door de nieuwe uitkomst
+    berekenKolommen();
   }
 
   // Gedeelde afronding voor join en relatie.
   function naImport(nieuweKolommen, bericht){
     updateProgress(80, 'Kolommen herdetecteren...');
     nextTick(() => {
-      herberekenKolommen();
-      const erbij = columns.filter(c => !fieldConfig[c.name]);
-      erbij.forEach(c => { fieldConfig[c.name] = defaultFieldConfig(c); });
-      pasVeldenToe(erbij.map(c => c.name));
-      groupTreeGeneration++;
-      groupTreeCache = {key: null, tree: null};
+      verwerkKolomWijziging();
       renderConfigScreen();
       switchScreen('config');
       hideProgress();
@@ -4528,11 +4635,25 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <tbody>${toon.map(r => `<tr>${kol.map(n => `<td>${cel(r[n])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` +
       (rijen.length > toon.length ? `<div class="dlg-hint">en nog ${rijen.length - toon.length} rijen</div>` : '');
   }
+  // Eén gekoppelde rij als formulier (zoals de rijdetails), meer rijen als tabel.
+  function relatieHtml(rel, rijen, max){
+    if (rijen.length !== 1) return relatieTabelHtml(rel, rijen, max);
+    const r = rijen[0];
+    return rel.kolommen.filter(n => !rekenLeeg(r[n])).map(n => {
+      const tekst = r[n] instanceof Date ? r[n].toLocaleDateString('nl-NL') : String(r[n]);
+      const html = looksLikeUrl(r[n]) ? `<a href="${escapeAttr(normalizeUrl(r[n]))}" target="_blank" rel="noopener noreferrer" class="derived-link">${escapeHtml(tekst)} &#8599;</a>` : escapeHtml(tekst);
+      return `<div class="row-detail-field"><div class="rdf-name">${escapeHtml(n)}</div><div class="rdf-value">${html}</div></div>`;
+    }).join('') || '<div class="muted-note">de gekoppelde rij is leeg</div>';
+  }
+  function gekoppeldeRijen(rel, rows){
+    return [...new Set([].concat(rows).flatMap(r => relatieRijenVoor(rel, r)))];
+  }
   // rows: één rij, of alle rijen van een groep (dan de gekoppelde rijen samen, zonder dubbelen).
   function openRelatieDialoog(rel, rows){
-    const rijen = [...new Set([].concat(rows).flatMap(r => relatieRijenVoor(rel, r)))];
-    document.getElementById('relatieTitel').textContent = rel.naam + ' (' + rijen.length + ')';
-    document.getElementById('relatieBody').innerHTML = relatieTabelHtml(rel, rijen, 500);
+    const rijen = gekoppeldeRijen(rel, rows);
+    document.getElementById('relatieTitel').textContent = rel.naam + (rijen.length === 1 ? '' : ' (' + rijen.length + ')');
+    document.getElementById('relatieBody').innerHTML = relatieHtml(rel, rijen, 500);
+    relatieDialog.classList.toggle('formulier', rijen.length === 1);
     openDialoog(relatieDialog);
   }
   function relatieVoorKolom(naam){ return relaties.find(r => r.telKolom === naam) || null; }
@@ -4550,16 +4671,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const rows = rijenVoorElement(knop);
     if (rel && rows.length) openRelatieDialoog(rel, rows);
   }, true); // capture: vóór de klik op de rij zelf, die een groep in- of uitklapt
-  function relatieSectiesHtml(row){
+  function relatieSectiesHtml(rows){
     return relaties.map(rel => {
-      const rijen = relatieRijenVoor(rel, row);
-      return `<div class="relatie-sectie"><h4>${escapeHtml(rel.naam)} (${rijen.length})</h4>${relatieTabelHtml(rel, rijen, 50)}</div>`;
+      const rijen = gekoppeldeRijen(rel, rows);
+      return `<div class="relatie-sectie" data-relatie-sectie="${escapeAttr(rel.id)}"><h4>${escapeHtml(rel.naam)}${rijen.length === 1 ? '' : ' (' + rijen.length + ')'}</h4>${relatieHtml(rel, rijen, 500)}</div>`;
     }).join('');
   }
 
   // Relaties beheren (verwijderen).
   document.getElementById('miRelaties').addEventListener('click', () => {
     document.getElementById('relatieTitel').textContent = 'Relaties';
+    relatieDialog.classList.remove('formulier');
     const body = document.getElementById('relatieBody');
     body.innerHTML = relaties.length
       ? relaties.map(r => `<div class="keuze" style="cursor:default;"><span style="flex:1;"><strong>${escapeHtml(r.naam)}</strong><small>${r.rows.length} rijen &middot; gekoppeld op ${r.basisSleutels.map((b, i) => escapeHtml(b) + ' = ' + escapeHtml(r.relSleutels[i])).join(' + ')} &middot; kolom "${escapeHtml(r.telKolom)}"</small></span><button type="button" class="small" data-weg="${escapeAttr(r.id)}">Verwijderen</button></div>`).join('')
@@ -4670,6 +4792,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (kol && lijstSel) lijstSel.value = kol.name;
     }
   }
+  // Haalt WFS-objecten op: bij bereik 'lijst' alleen die bij waarden van een kolom horen, anders tot
+  // het maximum (eventueel binnen bbox). Gedeeld door de dialoog en het herhalen van koppelingen.
+  async function haalWfsObjecten(q, voortgang){
+    if (q.bereik === 'lijst'){
+      const km = kenmerkVan(q.lijstKolom);
+      const waarden = [...new Set(rawRows.map(r => r[q.lijstKolom]).filter(v => v !== null && v !== undefined && v !== '')
+        .map(v => (typeof v === 'number' && km) ? kenmerkTekst(km, v) : String(v).trim()))];
+      if (!waarden.length) throw new Error('De kolom "' + q.lijstKolom + '" is leeg.');
+      return wfsFeaturesOpSleutels(q.url, q.laag, waarden.map(w => ({[q.laagVeld]: w})), {voortgang: (k, t) => voortgang('Ophalen: ' + k + ' van ' + t + ' porties...')});
+    }
+    return wfsFeatures(q.url, q.laag, {max: q.max, bbox: q.bbox, voortgang: n => voortgang(n.toLocaleString('nl-NL') + ' objecten opgehaald...')});
+  }
   document.getElementById('btnWfsOphalen').addEventListener('click', async () => {
     const url = wfsBody.querySelector('#wfsUrl').value.trim();
     const laag = wfsBody.querySelector('#wfsLaag').value;
@@ -4680,25 +4814,21 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const btn = document.getElementById('btnWfsOphalen');
     btn.disabled = true;
     try {
-      let fc;
+      const bron = {url, laag, bereik};
       let voorstel = null;
       if (bereik === 'lijst'){
-        const lijstKol = wfsBody.querySelector('#wfsLijstKolom').value;
-        const laagVeld = wfsBody.querySelector('#wfsLaagVeld').value;
-        if (!lijstKol || !laagVeld){ alert('Kies welke kolom bij welk veld in de laag hoort.'); return; }
-        const waarden = [...new Set(rawRows.map(r => r[lijstKol]).filter(v => v !== null && v !== undefined && v !== '')
-          .map(v => (typeof v === 'number' && kenmerkVan(lijstKol)) ? kenmerkTekst(kenmerkVan(lijstKol), v) : String(v).trim()))];
-        fc = await wfsFeaturesOpSleutels(url, laag, waarden.map(w => ({[laagVeld]: w})), {voortgang: (k, t) => { wfsStatus.textContent = 'Ophalen: ' + k + ' van ' + t + ' porties...'; }});
-        voorstel = {basis: [lijstKol], import: [laagVeld]};
+        bron.opzoeken = {lijst: wfsBody.querySelector('#wfsLijstKolom').value, veld: wfsBody.querySelector('#wfsLaagVeld').value};
+        if (!bron.opzoeken.lijst || !bron.opzoeken.veld){ alert('Kies welke kolom bij welk veld in de laag hoort.'); return; }
+        voorstel = {basis: [bron.opzoeken.lijst], import: [bron.opzoeken.veld]};
       } else {
-        let bbox = null;
+        bron.max = max;
         if (bereik === 'kaart' && kaart){
           const b = kaart.getBounds();
           const sw = L.CRS.EPSG3857.project(b.getSouthWest()), ne = L.CRS.EPSG3857.project(b.getNorthEast());
-          bbox = [sw.x, sw.y, ne.x, ne.y].map(n => Math.round(n)).join(',') + ',EPSG:3857';
+          bron.bbox = [sw.x, sw.y, ne.x, ne.y].map(n => Math.round(n)).join(',') + ',EPSG:3857';
         }
-        fc = await wfsFeatures(url, laag, {max, bbox, voortgang: n => { wfsStatus.textContent = n.toLocaleString('nl-NL') + ' objecten opgehaald...'; }});
       }
+      const fc = await haalWfsObjecten(Object.assign({lijstKolom: (bron.opzoeken || {}).lijst, laagVeld: (bron.opzoeken || {}).veld}, bron), t => { wfsStatus.textContent = t; });
       const rows = geojsonNaarRijen(fc);
       if (!rows.length){ alert('Geen objecten gevonden in deze laag' + (bereik === 'alles' ? '.' : ' voor deze selectie.')); return; }
       if (fc.afgekapt) alert('Let op: alleen de eerste ' + rows.length.toLocaleString('nl-NL') + ' objecten zijn opgehaald' + (fc.totaal ? ' van ' + fc.totaal.toLocaleString('nl-NL') : '') + '. Verhoog het maximum voor meer.');
@@ -4708,7 +4838,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         sourceFileName = naam;
         openRijenAlsBasis(rows, naam);
       } else {
-        showKoppelDialoog({rows, naam, soort: 'wfs', bron: {url, laag}, titel: 'WFS koppelen', voorstel});
+        showKoppelDialoog({rows, naam, soort: 'wfs', bron, titel: 'WFS koppelen', voorstel});
       }
     } catch(err){
       alert(err.message);
@@ -4814,24 +4944,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
     openDialoog(bagDialog);
   }
   document.getElementById('miKoppelBag').addEventListener('click', () => { if (rawRows.length) openBagDialoog(); });
-  document.getElementById('btnBagOphalen').addEventListener('click', async () => {
-    const bron = bagBron();
-    const op = (bagBody.querySelector('input[name="bagOp"]:checked') || {}).value;
-    const soort = bagBody.querySelector('#bagSoort').value;
-    const velden = [...bagBody.querySelectorAll('.bv:checked')].map(el => el.value);
-    const modus = (bagBody.querySelector('input[name="bagModus"]:checked') || {}).value;
-    const geom = bagBody.querySelector('#bagGeom').checked;
-    const laag = 'bag:' + soort;
-    let voorwaarden = [], basisSleutels = [], importSleutels = [];
-    if (op === 'id'){
-      const kol = bagBody.querySelector('#bagIdKolom').value;
-      const ids = [...new Set(rawRows.map(r => bagIdTekst(r[kol])).filter(Boolean))];
+  // Haalt BAG-objecten op bij de rijen in de lijst: op identificatie, of op postcode + huisnummer.
+  // q: {url, laag, bron, basis: [kolommen in de lijst], import: [BAG-velden], velden}
+  async function haalBagRijen(q, voortgang){
+    let voorwaarden = [];
+    if (q.import[0] === 'identificatie'){
+      const ids = [...new Set(rawRows.map(r => bagIdTekst(r[q.basis[0]])).filter(Boolean))];
       voorwaarden = ids.map(id => ({identificatie: id}));
-      basisSleutels = [kol]; importSleutels = ['identificatie'];
     } else {
-      const pc = bagBody.querySelector('#bagPostcode').value, hn = bagBody.querySelector('#bagHuisnummer').value;
-      const hl = bagBody.querySelector('#bagHuisletter').value, tv = bagBody.querySelector('#bagToevoeging').value;
-      if (!pc || !hn){ alert('Kies de kolommen voor postcode en huisnummer.'); return; }
+      const pc = q.basis[q.import.indexOf('postcode')], hn = q.basis[q.import.indexOf('huisnummer')];
       const gezien = new Set();
       rawRows.forEach(r => {
         const p = String(r[pc] ?? '').toUpperCase().replace(/\s+/g, '');
@@ -4840,27 +4961,45 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const k = p + '|' + n;
         if (!gezien.has(k)){ gezien.add(k); voorwaarden.push({postcode: p, huisnummer: String(n)}); }
       });
+    }
+    if (!voorwaarden.length) throw new Error('Er zijn geen bruikbare BAG-ID\'s of adressen in de gekozen kolommen.');
+    const fc = await wfsFeaturesOpSleutels(q.url, q.laag, voorwaarden, {bron: q.bron, voortgang: (k, t) => voortgang('BAG bevragen: ' + k + ' van ' + t + ' porties...')});
+    const rows = geojsonNaarRijen(fc);
+    if (!rows.length) throw new Error('De BAG gaf niets terug voor deze waarden.');
+    // Alleen de gekozen velden (en de sleutels) houden.
+    const houden = [...new Set([...q.import, ...q.velden])];
+    return rows.map(r => { const o = {}; houden.forEach(k => { o[k] = r[k] === undefined ? null : r[k]; }); if (rowGeom(r)) setGeom(o, rowGeom(r)); return o; });
+  }
+  document.getElementById('btnBagOphalen').addEventListener('click', async () => {
+    const bron = bagBron();
+    const op = (bagBody.querySelector('input[name="bagOp"]:checked') || {}).value;
+    const soort = bagBody.querySelector('#bagSoort').value;
+    const velden = [...bagBody.querySelectorAll('.bv:checked')].map(el => el.value);
+    const modus = (bagBody.querySelector('input[name="bagModus"]:checked') || {}).value;
+    const geom = bagBody.querySelector('#bagGeom').checked;
+    const laag = 'bag:' + soort;
+    let basisSleutels = [], importSleutels = [];
+    if (op === 'id'){
+      basisSleutels = [bagBody.querySelector('#bagIdKolom').value]; importSleutels = ['identificatie'];
+    } else {
+      const pc = bagBody.querySelector('#bagPostcode').value, hn = bagBody.querySelector('#bagHuisnummer').value;
+      const hl = bagBody.querySelector('#bagHuisletter').value, tv = bagBody.querySelector('#bagToevoeging').value;
+      if (!pc || !hn){ alert('Kies de kolommen voor postcode en huisnummer.'); return; }
       basisSleutels = [pc, hn]; importSleutels = ['postcode', 'huisnummer'];
       if (hl){ basisSleutels.push(hl); importSleutels.push('huisletter'); }
       if (tv){ basisSleutels.push(tv); importSleutels.push('toevoeging'); }
     }
-    if (!voorwaarden.length){ alert('Er zijn geen bruikbare BAG-ID\'s of adressen in de gekozen kolommen.'); return; }
     const btn = document.getElementById('btnBagOphalen');
     btn.disabled = true;
     try {
-      const fc = await wfsFeaturesOpSleutels(bron.url, laag, voorwaarden, {bron, voortgang: (k, t) => { bagStatus.textContent = 'BAG bevragen: ' + k + ' van ' + t + ' porties...'; }});
-      let rows = geojsonNaarRijen(fc);
-      if (!rows.length){ alert('De BAG gaf niets terug voor deze waarden.'); return; }
-      // Alleen de gekozen velden (en de sleutels) houden.
-      const houden = [...new Set([...importSleutels, ...velden])];
-      rows = rows.map(r => { const o = {}; houden.forEach(k => { o[k] = r[k] === undefined ? null : r[k]; }); if (rowGeom(r)) setGeom(o, rowGeom(r)); return o; });
+      const rows = await haalBagRijen({url: bron.url, laag, bron, basis: basisSleutels, import: importSleutels, velden}, t => { bagStatus.textContent = t; });
       sluitDialoog(bagDialog);
       const paren = basisSleutels.map((b, i) => ({basis: b, import: importSleutels[i]}));
-      koppelLog.push({soort: 'bag', naam: 'BAG ' + soort, bron: {url: bron.url, laag}, modus, sleutels: paren.map(p => ({lijst: p.basis, bron: p.import})), kolommen: velden, wanneer: new Date().toISOString()});
+      const log = {soort: 'bag', naam: 'BAG ' + soort, bron: {url: bron.url, laag}, modus, sleutels: paren.map(p => ({lijst: p.basis, bron: p.import})), kolommen: velden, wanneer: new Date().toISOString()};
       if (modus === 'relatie'){
-        executeRelatie(rows, paren, 'BAG ' + soort);
+        executeRelatie(rows, paren, 'BAG ' + soort, log);
       } else {
-        executeJoin(rows, paren, velden.filter(v => !importSleutels.includes(v)), 'BAG ', geom);
+        executeJoin(rows, paren, velden.filter(v => !importSleutels.includes(v)), 'BAG ', geom, log);
       }
     } catch(err){
       alert(err.message);
@@ -5078,33 +5217,38 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }).join('\x1f');
   }
 
-  function executeAppend(importRows, importKeys){
+  function voegRijenToe(importRows, importKeys){
+    const existingKeys = columns.map(c => c.name);
+    const sharedKeys = existingKeys.filter(k => importKeys.includes(k));
+    const fingerprints = new Set();
+    rawRows.forEach(row => fingerprints.add(rowFingerprint(row, sharedKeys)));
+    let added = 0, skipped = 0;
+    importRows.forEach(row => {
+      const mapped = {};
+      existingKeys.forEach(k => { mapped[k] = row[k] !== undefined ? row[k] : null; });
+      Object.keys(row).forEach(k => { if (!(k in mapped)) mapped[k] = row[k]; });
+      copyImages(row, mapped);
+      if (rowGeom(row)) setGeom(mapped, rowGeom(row));
+      const fp = rowFingerprint(mapped, sharedKeys);
+      if (fingerprints.has(fp)){
+        skipped++;
+      } else {
+        fingerprints.add(fp);
+        rawRows.push(mapped);
+        added++;
+      }
+    });
+    const newCols = importKeys.filter(k => !existingKeys.includes(k));
+    if (newCols.length){
+      rawRows.forEach(row => { newCols.forEach(k => { if (!(k in row)) row[k] = null; }); });
+    }
+    return {added, skipped, newCols};
+  }
+  function executeAppend(importRows, importKeys, log){
     showProgress(50, 'Duplicaten herkennen...');
     nextTick(() => {
-      const existingKeys = columns.map(c => c.name);
-      const sharedKeys = existingKeys.filter(k => importKeys.includes(k));
-      const fingerprints = new Set();
-      rawRows.forEach(row => fingerprints.add(rowFingerprint(row, sharedKeys)));
-      let added = 0, skipped = 0;
-      importRows.forEach(row => {
-        const mapped = {};
-        existingKeys.forEach(k => { mapped[k] = row[k] !== undefined ? row[k] : null; });
-        Object.keys(row).forEach(k => { if (!(k in mapped)) mapped[k] = row[k]; });
-        copyImages(row, mapped);
-        if (rowGeom(row)) setGeom(mapped, rowGeom(row));
-        const fp = rowFingerprint(mapped, sharedKeys);
-        if (fingerprints.has(fp)){
-          skipped++;
-        } else {
-          fingerprints.add(fp);
-          rawRows.push(mapped);
-          added++;
-        }
-      });
-      const newCols = importKeys.filter(k => !existingKeys.includes(k));
-      if (newCols.length){
-        rawRows.forEach(row => { newCols.forEach(k => { if (!(k in row)) row[k] = null; }); });
-      }
+      const {added, skipped, newCols} = voegRijenToe(importRows, importKeys);
+      registreerKoppeling(log);
       finalizeImport(added, skipped, newCols);
     });
   }
@@ -5112,12 +5256,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function finalizeImport(added, skipped, newCols){
     updateProgress(80, 'Kolommen herdetecteren...');
     nextTick(() => {
-      herberekenKolommen();
-      const erbij = columns.filter(c => !fieldConfig[c.name]);
-      erbij.forEach(c => { fieldConfig[c.name] = defaultFieldConfig(c); });
-      pasVeldenToe(erbij.map(c => c.name));
-      groupTreeGeneration++;
-      groupTreeCache = {key: null, tree: null};
+      verwerkKolomWijziging();
       const msg = added + ' rij' + (added !== 1 ? 'en' : '') + ' toegevoegd';
       const skipMsg = skipped > 0 ? '\n' + skipped + ' identieke rij' + (skipped !== 1 ? 'en' : '') + ' overgeslagen' : '';
       const newColMsg = newCols.length ? '\n' + newCols.length + ' nieuwe kolom' + (newCols.length !== 1 ? 'men' : '') + ': ' + newCols.join(', ') : '';
@@ -6838,6 +6977,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (idx >= 0) setFocusedIndex(idx);
     }
     planKaartBij();
+    werkWeergaveKnopBij();
   }
 
   // ---------- Toetsenbordnavigatie (pijltjes + spatie) ----------
@@ -6951,15 +7091,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const html = buildCellInnerHtml(row[c.name], c, cfg, tokens, row);
       return `<div class="row-detail-field"><div class="rdf-name"${c.description ? ` title="${escapeAttr(c.description)}"` : ''}>${escapeHtml(c.name)}${c.description ? `<div class="rdf-description">${escapeHtml(c.description)}</div>` : ''}</div><div class="rdf-value">${html || '<span class="muted-note">-</span>'}</div></div>`;
     }).join('') + relatieSectiesHtml(row);
-    rowDetailBody._rij = row;
+    toonDetailKaart();
+  }
+  function toonDetailKaart(){
+    // Een tabel met gekoppelde rijen heeft meer breedte nodig dan een formulier.
+    rowDetailOverlay.classList.toggle('breed', !!rowDetailBody.querySelector('.relatie-tabel'));
     rowDetailOverlay.classList.add('visible');
     detailPopupOpen = true;
   }
+  // De gekoppelde rijen staan al onderaan in dit venster: erheen schuiven in plaats van nog een venster.
   rowDetailBody.addEventListener('click', e => {
     const knop = e.target.closest('.relatie-knop');
-    if (!knop || !rowDetailBody._rij) return;
-    const rel = relaties.find(r => r.id === knop.getAttribute('data-relatie'));
-    if (rel) openRelatieDialoog(rel, rowDetailBody._rij);
+    if (!knop) return;
+    const sectie = [...rowDetailBody.querySelectorAll('[data-relatie-sectie]')].find(el => el.getAttribute('data-relatie-sectie') === knop.getAttribute('data-relatie'));
+    if (sectie) sectie.scrollIntoView({block: 'start', behavior: 'smooth'});
   });
 
   // Detailpopup voor een groepsrij (ingeklapt of uitgeklapt): toont de groepssleutel, het aantal
@@ -6984,9 +7129,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         html = child._aggCache.get(c.name);
       }
       return `<div class="row-detail-field"><div class="rdf-name"${c.description ? ` title="${escapeAttr(c.description)}"` : ''}>${escapeHtml(c.name)}${c.description ? `<div class="rdf-description">${escapeHtml(c.description)}</div>` : ''}</div><div class="rdf-value">${html || '<span class="muted-note">-</span>'}</div></div>`;
-    }).join('');
-    rowDetailOverlay.classList.add('visible');
-    detailPopupOpen = true;
+    }).join('') + relatieSectiesHtml(child._leafRowsCache);
+    toonDetailKaart();
   }
 
   function closeDetailPopup(){
@@ -7006,17 +7150,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   document.addEventListener('keydown', (e) => {
     if (viewerScreen.style.display === 'none') return; // alleen actief op het tabelscherm
+    // Spatie of Esc sluit de rijdetails en de gekoppelde rijen, waar de focus ook staat.
+    const relatieOpen = relatieDialog.classList.contains('visible');
+    if ((e.key === ' ' || e.key === 'Escape') && (detailPopupOpen || relatieOpen)){
+      const el = document.activeElement;
+      if (e.key === ' ' && el && el.matches('[data-weg]') && relatieDialog.contains(el)) return; // knop "Verwijderen"
+      e.preventDefault();
+      if (el && el.tagName === 'BUTTON') el.blur(); // anders klikt de spatie die knop nog een keer aan
+      sluitDialoog(relatieDialog);
+      closeDetailPopup();
+      return;
+    }
     const active = document.activeElement;
     const activeTag = active ? active.tagName : '';
     // Geen pijltjes/spatie-hijack als de gebruiker aan het typen is (zoekveld, facet-zoek, etc.)
     // of een knop/select bedient - anders werkt normale tekstinvoer niet meer.
     if (active && (active.isContentEditable || activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT')) return;
 
-    if (e.key === 'Escape' && detailPopupOpen){
-      e.preventDefault();
-      closeDetailPopup();
-      return;
-    }
     if (e.key === 'ArrowDown'){
       e.preventDefault();
       moveFocus(1);
@@ -7319,6 +7469,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       geometrie: serializeerGeometrie(rawRows),
       relaties: relaties.map(serializeerRelatie),
       koppelLog,
+      berekend: M.berekend,
+      weergaven: M.weergaven,
       kaart: {weergave: kaartWeergave, kleurOp: kaartKleurOp, achtergrond: kaartAchtergrond}
     };
   }
@@ -7425,6 +7577,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
     herstelGeometrie(rawRows, payload.geometrie);
     relaties = (payload.relaties || []).map(herstelRelatie).filter(Boolean);
     koppelLog = Array.isArray(payload.koppelLog) ? payload.koppelLog : [];
+    if (Array.isArray(payload.weergaven)) M.weergaven = payload.weergaven;
+    M.berekend = Array.isArray(payload.berekend) ? payload.berekend : [];
+    if (M.berekend.length) berekenKolommen(); // bv. VANDAAG() is nu een andere dag
     if (payload.kaart){
       if (payload.kaart.weergave) kaartWeergave = payload.kaart.weergave;
       if (payload.kaart.kleurOp !== undefined) kaartKleurOp = payload.kaart.kleurOp;
@@ -7570,6 +7725,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     m.xviewerManifest = MANIFEST_VERSIE;
     if (!m.naam) m.naam = (sourceFileName ? sanitizeBaseName(sourceFileName) : 'Mijn manifest');
     m.gegenereerd = new Date().toISOString();
+    if (M.berekend.length) m.berekend = M.berekend;
+    if (M.weergaven.length) m.weergaven = M.weergaven;
     if (!columns.length) return m;
     m.velden = {};
     columns.forEach(c => {
@@ -7600,7 +7757,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       facetGroepVolgorde: [...facetGroepVolgorde],
       kaart: {weergave: kaartWeergave, kleurOp: kaartKleurOp, achtergrond: kaartAchtergrond}
     };
-    if (koppelLog.length) m.koppelingen = koppelLog.map(k => ({...k}));
+    if (alleKoppelingen().length) m.koppelingen = alleKoppelingen();
     return m;
   }
 
@@ -7727,6 +7884,761 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
   });
 
+  // =====================================================================================
+  // ---------- Berekende kolommen: formules uit het manifest ----------
+  // Eigen kleine rekentaal (geen eval), in de stijl van Nederlandstalig Excel:
+  //   [kolomnaam]  waarde van een kolom          {kenmerk}  kolom met dat kenmerk uit het manifest
+  //   + - * / ^ &  = <> < <= > >=                ALS(...; ...; ...), AFRONDEN(...; 2), ...
+  // Een leeg veld in een som geeft een lege uitkomst (geen 0), net als delen door nul.
+  // =====================================================================================
+  const DAG_MS = 86400000;
+  function rekenGetal(v){
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (v instanceof Date) return v.getTime() / DAG_MS;
+    const s = String(v).replace(/[\s€]/g, '');
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    if (/^-?\d+([.,]\d+)?$/.test(s)) return parseFloat(s.replace(',', '.'));
+    return null;
+  }
+  function rekenTekst(v){
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'boolean') return v ? 'Ja' : 'Nee';
+    if (typeof v === 'number') return String(v).replace('.', ',');
+    if (v instanceof Date) return v.toLocaleDateString('nl-NL');
+    return String(v);
+  }
+  const rekenLeeg = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+  function rekenWaar(v){
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number') return v !== 0;
+    if (rekenLeeg(v)) return false;
+    return !/^(nee|onwaar|false)$/i.test(rekenTekst(v).trim());
+  }
+  // Volgorde van twee waarden (<0, 0, >0), of null als ze niet te vergelijken zijn.
+  function rekenVergelijk(a, b){
+    if (rekenLeeg(a) || rekenLeeg(b)) return rekenLeeg(a) && rekenLeeg(b) ? 0 : null;
+    const na = rekenGetal(a), nb = rekenGetal(b);
+    // 0,1 + 0,2 is in de computer net geen 0,3: een verschil in de laatste cijfers telt als gelijk.
+    if (na !== null && nb !== null) return Math.abs(na - nb) <= 1e-12 * Math.max(Math.abs(na), Math.abs(nb)) ? 0 : na - nb;
+    return NL_COLLATOR.compare(rekenTekst(a).trim().toLowerCase(), rekenTekst(b).trim().toLowerCase());
+  }
+  function rekenPlus(a, b, teken){
+    const na = rekenGetal(a), nb = rekenGetal(b);
+    if (na === null || nb === null) return null;
+    if (a instanceof Date && !(b instanceof Date)) return new Date(a.getTime() + teken * nb * DAG_MS);
+    return na + teken * nb;
+  }
+  const rekenGetallen = (w) => w.map(rekenGetal).filter(n => n !== null);
+  const rekenPatronen = new Map();
+  function rekenPatroon(p){
+    const s = rekenTekst(p);
+    if (!rekenPatronen.has(s)){
+      try { rekenPatronen.set(s, new RegExp(s, 'i')); }
+      catch(err){ throw new Error('Ongeldige regexp: ' + s); }
+    }
+    return rekenPatronen.get(s);
+  }
+  // naam: [minimum aantal argumenten, maximum, functie(waarden)]
+  const REKEN_FUNCTIES = {
+    'ALS': [2, 3, w => rekenWaar(w[0]) ? w[1] : (w.length > 2 ? w[2] : null)],
+    'SCHAKELEN': [3, 99, w => {
+      let i = 1;
+      for (; i + 1 < w.length; i += 2) if (rekenVergelijk(w[0], w[i]) === 0) return w[i + 1];
+      return i < w.length ? w[i] : null;
+    }],
+    'EN': [1, 99, w => w.every(rekenWaar)],
+    'OF': [1, 99, w => w.some(rekenWaar)],
+    'NIET': [1, 1, w => !rekenWaar(w[0])],
+    'ISLEEG': [1, 1, w => rekenLeeg(w[0])],
+    'EERSTE': [1, 99, w => { const g = w.find(v => !rekenLeeg(v)); return g === undefined ? null : g; }],
+    'SOM': [1, 99, w => { const g = rekenGetallen(w); return g.length ? g.reduce((a, b) => a + b, 0) : null; }],
+    'GEMIDDELDE': [1, 99, w => { const g = rekenGetallen(w); return g.length ? g.reduce((a, b) => a + b, 0) / g.length : null; }],
+    'MIN': [1, 99, w => { const g = rekenGetallen(w); return g.length ? Math.min(...g) : null; }],
+    'MAX': [1, 99, w => { const g = rekenGetallen(w); return g.length ? Math.max(...g) : null; }],
+    'ABS': [1, 1, w => { const n = rekenGetal(w[0]); return n === null ? null : Math.abs(n); }],
+    'AFRONDEN': [1, 2, w => { const n = rekenGetal(w[0]); return n === null ? null : rondAf(n, rekenGetal(w[1]) || 0); }],
+    'GETAL': [1, 1, w => rekenGetal(w[0])],
+    'JAAR': [1, 1, w => {
+      if (w[0] instanceof Date) return w[0].getFullYear();
+      const m = /\b(1[0-9]{3}|2[0-9]{3})\b/.exec(rekenTekst(w[0]));
+      return m ? parseInt(m[1], 10) : null;
+    }],
+    'VANDAAG': [0, 0, () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }],
+    'TEKST.SAMENVOEGEN': [1, 99, w => w.map(rekenTekst).join('')],
+    'LINKS': [1, 2, w => rekenLeeg(w[0]) ? null : rekenTekst(w[0]).slice(0, Math.max(0, w.length > 1 ? rekenGetal(w[1]) || 0 : 1))],
+    'RECHTS': [1, 2, w => {
+      const s = rekenTekst(w[0]), n = Math.max(0, w.length > 1 ? rekenGetal(w[1]) || 0 : 1);
+      return rekenLeeg(w[0]) ? null : s.slice(Math.max(0, s.length - n));
+    }],
+    'LENGTE': [1, 1, w => rekenTekst(w[0]).length],
+    'HOOFDLETTERS': [1, 1, w => rekenLeeg(w[0]) ? null : rekenTekst(w[0]).toUpperCase()],
+    'BEVAT': [2, 2, w => rekenTekst(w[0]).toLowerCase().includes(rekenTekst(w[1]).toLowerCase())],
+    'PAST': [2, 2, w => !rekenLeeg(w[0]) && rekenPatroon(w[1]).test(rekenTekst(w[0]).trim())]
+  };
+  const REKEN_ALIAS = {IF: 'ALS', SWITCH: 'SCHAKELEN', AND: 'EN', OR: 'OF', NOT: 'NIET', ISBLANK: 'ISLEEG', SUM: 'SOM', AVERAGE: 'GEMIDDELDE',
+    ROUND: 'AFRONDEN', YEAR: 'JAAR', TODAY: 'VANDAAG', CONCAT: 'TEKST.SAMENVOEGEN', LEFT: 'LINKS', RIGHT: 'RECHTS', LEN: 'LENGTE', UPPER: 'HOOFDLETTERS'};
+  function rondAf(n, decimalen){
+    const d = Math.max(-10, Math.min(10, Math.trunc(decimalen)));
+    const f = Math.pow(10, d);
+    const x = n * f;
+    if (!Number.isFinite(x)) return n;
+    return Math.sign(x) * Math.round(Math.abs(x) * (1 + Number.EPSILON)) / f;
+  }
+
+  function rekenTokens(formule){
+    const s = String(formule || '').trim().replace(/^=/, '');
+    const uit = [];
+    let i = 0;
+    // Tekst tot het sluitteken; een verdubbeld sluitteken telt als gewoon teken.
+    const totSluit = (sluit, wat) => {
+      let t = '';
+      for (i++; i < s.length; i++){
+        if (s[i] === sluit){
+          if (s[i + 1] === sluit){ t += sluit; i++; continue; }
+          i++;
+          return t;
+        }
+        t += s[i];
+      }
+      throw new Error(wat + ' is niet afgesloten met ' + sluit);
+    };
+    while (i < s.length){
+      const c = s[i];
+      if (/\s/.test(c)){ i++; continue; }
+      if (c === '['){ uit.push({t: 'kolom', v: totSluit(']', 'Een kolomnaam').trim()}); continue; }
+      if (c === '{'){ uit.push({t: 'kenmerk', v: totSluit('}', 'Een kenmerk').trim()}); continue; }
+      if (c === '"'){ uit.push({t: 'waarde', v: totSluit('"', 'Een tekst')}); continue; }
+      let m = /^\d+([.,]\d+)?/.exec(s.slice(i));
+      if (m){ uit.push({t: 'waarde', v: parseFloat(m[0].replace(',', '.'))}); i += m[0].length; continue; }
+      m = /^[A-Za-z][A-Za-z.]*/.exec(s.slice(i));
+      if (m){ uit.push({t: 'naam', v: m[0].toUpperCase()}); i += m[0].length; continue; }
+      m = /^(<>|!=|<=|>=|[-+*\/^&=<>();,])/.exec(s.slice(i));
+      if (m){ uit.push({t: 'op', v: m[0] === '!=' ? '<>' : (m[0] === ',' ? ';' : m[0])}); i += m[0].length; continue; }
+      throw new Error('Onverwacht teken "' + c + '"');
+    }
+    return uit;
+  }
+
+  // Zet een formule om naar een functie (rij) => waarde. zoek(soort, naam) geeft de echte kolomnaam of null.
+  function compileFormule(formule, zoek){
+    const tk = rekenTokens(formule);
+    if (!tk.length) throw new Error('De formule is leeg');
+    let p = 0;
+    const isOp = (...ops) => tk[p] && tk[p].t === 'op' && ops.includes(tk[p].v);
+    const eis = (op) => { if (!isOp(op)) throw new Error(tk[p] ? 'Verwacht ' + op + ' maar vond "' + tk[p].v + '"' : 'Er ontbreekt een ' + op + ' aan het eind'); p++; };
+    const links = (lager, ops, maak) => () => {
+      let a = lager();
+      while (isOp(...ops)){ const op = tk[p++].v; a = maak(op, a, lager()); }
+      return a;
+    };
+    const rekenen = (f) => (op, a, b) => r => {
+      const x = rekenGetal(a(r)), y = rekenGetal(b(r));
+      if (x === null || y === null) return null;
+      const n = f(op, x, y);
+      return Number.isFinite(n) ? n : null;
+    };
+    function atoom(){
+      const t = tk[p++];
+      if (!t) throw new Error('De formule houdt te vroeg op');
+      if (t.t === 'waarde') return () => t.v;
+      if (t.t === 'kolom' || t.t === 'kenmerk'){
+        const naam = zoek(t.t, t.v);
+        if (!naam) throw Object.assign(new Error(t.t === 'kolom' ? 'De kolom "' + t.v + '" bestaat niet in deze lijst' : 'Geen kolom met kenmerk "' + t.v + '" in deze lijst'), {ontbreekt: true});
+        return r => r[naam];
+      }
+      if (t.t === 'naam'){
+        if (/^(WAAR|TRUE)$/.test(t.v)) { if (isOp('(')){ p++; eis(')'); } return () => true; }
+        if (/^(ONWAAR|FALSE)$/.test(t.v)) { if (isOp('(')){ p++; eis(')'); } return () => false; }
+        const naam = REKEN_ALIAS[t.v] || t.v;
+        const f = Object.prototype.hasOwnProperty.call(REKEN_FUNCTIES, naam) ? REKEN_FUNCTIES[naam] : null;
+        if (!f) throw new Error('Onbekende functie "' + t.v + '" (zet kolomnamen tussen [ ])');
+        eis('(');
+        const args = [];
+        if (!isOp(')')){
+          args.push(vergelijking());
+          while (isOp(';')){ p++; args.push(vergelijking()); }
+        }
+        eis(')');
+        if (args.length < f[0] || args.length > f[1]) throw new Error(naam + ' verwacht ' + (f[0] === f[1] ? f[0] : f[0] + (f[1] < 99 ? ' tot ' + f[1] : ' of meer')) + ' argumenten, geen ' + args.length);
+        return r => f[2](args.map(a => a(r)));
+      }
+      if (t.v === '('){ const a = vergelijking(); eis(')'); return a; }
+      throw new Error('Onverwacht "' + t.v + '"');
+    }
+    function teken(){
+      if (isOp('-')){ p++; const a = teken(); return r => { const n = rekenGetal(a(r)); return n === null ? null : -n; }; }
+      if (isOp('+')){ p++; return teken(); }
+      return atoom();
+    }
+    const macht = links(teken, ['^'], rekenen((op, x, y) => Math.pow(x, y)));
+    const maal = links(macht, ['*', '/'], rekenen((op, x, y) => op === '*' ? x * y : x / y));
+    const plus = links(maal, ['+', '-'], (op, a, b) => r => rekenPlus(a(r), b(r), op === '+' ? 1 : -1));
+    const samen = links(plus, ['&'], (op, a, b) => r => rekenTekst(a(r)) + rekenTekst(b(r)));
+    const vgl = links(samen, ['=', '<>', '<', '<=', '>', '>='], (op, a, b) => r => {
+      const v = rekenVergelijk(a(r), b(r));
+      if (op === '=') return v === 0;
+      if (op === '<>') return v !== 0;
+      if (v === null) return false;
+      return op === '<' ? v < 0 : op === '<=' ? v <= 0 : op === '>' ? v > 0 : v >= 0;
+    });
+    function vergelijking(){ return vgl(); }
+    const fn = vergelijking();
+    if (p < tk.length) throw new Error('Onverwacht "' + tk[p].v + '"');
+    return fn;
+  }
+
+  // Kolomnaam zoals hij in de lijst staat: precies, of zonder op hoofdletters en spaties te letten.
+  function vindKolomNaam(naam, namen){
+    if (namen.includes(naam)) return naam;
+    const n = String(naam).trim().toLowerCase();
+    return namen.find(x => x.trim().toLowerCase() === n) || null;
+  }
+  function kenmerkVoorFormule(c){
+    if (fieldConfig[c.name]) return fieldConfig[c.name].kenmerk;
+    const v = M.velden[c.name];
+    return v && v.kenmerk !== undefined ? v.kenmerk : c.kenmerk;
+  }
+  function formuleVoor(def, kols){
+    return compileFormule(def.formule, (soort, naam) => {
+      if (soort === 'kolom') return vindKolomNaam(naam, kols.map(c => c.name));
+      const kol = kols.find(c => kenmerkVoorFormule(c) === naam);
+      return kol ? kol.name : null;
+    });
+  }
+  // Uitkomst zoals hij in de rij komt: getal, datum, tekst of null (nooit true/false of '').
+  function formuleUitkomst(fn, row, def){
+    const v = fn(row);
+    if (rekenLeeg(v)) return null;
+    if (typeof v === 'boolean') return rekenTekst(v);
+    if (typeof v === 'number') return Number.isFinite(v) ? rondAf(v, typeof def.decimalen === 'number' ? def.decimalen : 6) : null;
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+    return v;
+  }
+
+  let berekendStatus = {}; // naam -> foutmelding, voor formules die op deze lijst niet kunnen
+  // (Her)berekent alle kolommen uit M.berekend en zet ze achteraan in `columns`.
+  function berekenKolommen(){
+    const oud = columns.filter(c => c.berekend).map(c => c.name);
+    columns = columns.filter(c => !c.berekend);
+    if (oud.length) rawRows.forEach(r => oud.forEach(n => { delete r[n]; }));
+    berekendStatus = {};
+    if (!rawRows.length) return;
+    M.berekend.forEach(def => {
+      try {
+        if (columns.some(c => c.name === def.naam)) throw new Error('De lijst heeft zelf al een kolom met deze naam; die blijft staan');
+        const fn = formuleVoor(def, columns);
+        const uitkomst = rawRows.map(r => formuleUitkomst(fn, r, def));
+        rawRows.forEach((r, i) => { r[def.naam] = uitkomst[i]; });
+        const kol = detectColumns(rawRows, [def.naam])[0];
+        kol.berekend = true;
+        kol.description = def.omschrijving || ('Berekend: ' + def.formule);
+        if (def.kenmerk && M.kenmerken[def.kenmerk]) kol.kenmerk = def.kenmerk;
+        kol.category = classifyColumn(kol);
+        columns.push(kol);
+      } catch(err){ berekendStatus[def.naam] = err.message; }
+    });
+    // Een relatie kan op een berekende kolom gelegd zijn: het aantal klopt pas na het berekenen.
+    relaties.filter(rel => rel.basisSleutels.some(n => oud.includes(n)))
+      .forEach(rel => rawRows.forEach(row => { row[rel.telKolom] = relatieRijenVoor(rel, row).length; }));
+  }
+
+  // Lijsten die tijdens het werken veranderen (berekend, weergaven, koppelingen) staan in M. Is er een
+  // manifest actief, dan gaan ze ook daarin mee en onthoudt de browser ze voor het volgende bestand.
+  function bewaarInManifest(onderdeel, lijst){
+    M[onderdeel] = lijst;
+    if (!manifestBron) return;
+    manifestBron = Object.assign({}, manifestBron);
+    if (lijst.length) manifestBron[onderdeel] = lijst; else delete manifestBron[onderdeel];
+    M.bron = manifestBron;
+    if (!manifestOpslagBijwerken || manifestWasVersleuteld) return;
+    try { localStorage.setItem(MANIFEST_OPSLAG_SLEUTEL, JSON.stringify(manifestBron)); } catch(err){ /* alleen deze sessie */ }
+  }
+  function bewaarUitleg(){
+    if (!manifestBron) return 'Er is geen manifest actief. Bewaar dit met Manifest > Opslaan uit huidige instellingen, of met Opslaan als HTML.';
+    if (!manifestOpslagBijwerken || manifestWasVersleuteld) return 'Dit staat nu in het manifest van deze viewer. Sla de viewer of het manifest op om het te houden.';
+    return 'Dit staat nu in het actieve manifest in deze browser. Met Manifest > Opslaan uit huidige instellingen zet je het ook in een bestand.';
+  }
+
+  // Kolommen opnieuw herkennen na een wijziging; nieuwe kolommen krijgen hun standaardinstelling.
+  function verwerkKolomWijziging(){
+    herberekenKolommen();
+    const erbij = columns.filter(c => !fieldConfig[c.name]);
+    erbij.forEach(c => { fieldConfig[c.name] = defaultFieldConfig(c); });
+    pasVeldenToe(erbij.map(c => c.name));
+    groupTreeGeneration++;
+    groupTreeCache = {key: null, tree: null};
+  }
+  const inViewer = () => viewerScreen.style.display === 'block';
+  // Het scherm dat open staat opnieuw opbouwen; filters, zoektekst en sortering blijven staan.
+  function ververScherm(vorige){
+    if (inViewer()) buildViewerFromConfig(vorige); else renderConfigScreen();
+  }
+
+  const berekendDialog = document.getElementById('berekendDialog');
+  const berekendBody = document.getElementById('berekendBody');
+  let berekendBewerkt = null; // naam van de kolom die bewerkt wordt, null = nieuwe kolom
+  function openBerekendDialoog(){
+    if (!rawRows.length) return;
+    berekendBewerkt = null;
+    renderBerekendDialoog({});
+    openDialoog(berekendDialog);
+  }
+  function renderBerekendDialoog(invoer){
+    const kiesbaar = columns.filter(c => c.name !== berekendBewerkt);
+    berekendBody.innerHTML = `
+      ${M.berekend.map((d, i) => `<div class="regel-item"><span><strong>${escapeHtml(d.naam)}</strong><small>${escapeHtml(d.formule)}</small>${berekendStatus[d.naam] ? `<small class="dlg-fout">Niet berekend: ${escapeHtml(berekendStatus[d.naam])}</small>` : ''}</span>
+        <button type="button" class="small" data-bewerk="${i}">Bewerken</button><button type="button" class="small" data-weg="${i}">Verwijderen</button></div>`).join('')}
+      <label class="blok">${berekendBewerkt ? 'Kolom "' + escapeHtml(berekendBewerkt) + '" bewerken' : 'Nieuwe kolom'}</label>
+      <input type="text" id="bkNaam" class="vol" placeholder="Naam, bv. WOZ per m2" value="${escapeAttr(invoer.naam || '')}">
+      <label class="blok">Formule</label>
+      <textarea id="bkFormule" rows="3" spellcheck="false" placeholder="[WOZ-waarde] / [Oppervlakte]">${escapeHtml(invoer.formule || '')}</textarea>
+      <div class="sleutel-paar">
+        <select id="bkKolom"><option value="">Kolom invoegen...</option>${kiesbaar.map(c => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.name)}</option>`).join('')}</select>
+        <select id="bkFunctie"><option value="">Functie invoegen...</option>${Object.keys(REKEN_FUNCTIES).map(f => `<option>${f}</option>`).join('')}</select>
+      </div>
+      <div class="dlg-hint">Schrijf kolommen tussen [ ]${Object.keys(M.kenmerken).length ? ' of gebruik een kenmerk uit het manifest tussen { }, bv. {' + escapeHtml(Object.keys(M.kenmerken)[0]) + '}' : ''}. Scheid argumenten met ; zoals in Excel. Voorbeeld: ALS([Bouwjaar] &lt; 1945; "oud"; "nieuw"). Is een getal leeg, dan blijft de uitkomst leeg.</div>
+      <div class="sleutel-paar">
+        <label>Decimalen <input type="number" id="bkDecimalen" min="0" max="6" style="width:60px;" value="${invoer.decimalen ?? 2}"></label>
+        ${Object.keys(M.kenmerken).length ? `<label>Tonen als <select id="bkKenmerk"><option value="">(automatisch)</option>${Object.values(M.kenmerken).map(k => `<option value="${escapeAttr(k.key)}"${k.key === invoer.kenmerk ? ' selected' : ''}>${escapeHtml(k.label)}</option>`).join('')}</select></label>` : ''}
+      </div>
+      <label class="blok">Toelichting (mag leeg)</label>
+      <input type="text" id="bkUitleg" class="vol" value="${escapeAttr(invoer.omschrijving || '')}">
+      <div id="bkVoorbeeld"></div>`;
+    document.getElementById('btnBerekendOpslaan').textContent = berekendBewerkt ? 'Wijziging opslaan' : 'Kolom toevoegen';
+    document.getElementById('btnBerekendNieuw').style.display = berekendBewerkt ? '' : 'none';
+    const formuleEl = berekendBody.querySelector('#bkFormule');
+    const voegIn = (tekst, terug) => {
+      formuleEl.setRangeText(tekst, formuleEl.selectionStart, formuleEl.selectionEnd, 'end');
+      if (terug) formuleEl.selectionEnd = formuleEl.selectionStart = formuleEl.selectionStart - terug;
+      formuleEl.focus();
+      toonFormuleVoorbeeld();
+    };
+    berekendBody.querySelector('#bkKolom').addEventListener('change', e => { if (e.target.value) voegIn('[' + e.target.value.replace(/\]/g, ']]') + ']'); e.target.value = ''; });
+    berekendBody.querySelector('#bkFunctie').addEventListener('change', e => { if (e.target.value) voegIn(e.target.value + '()', 1); e.target.value = ''; });
+    formuleEl.addEventListener('input', toonFormuleVoorbeeld);
+    berekendBody.querySelector('#bkDecimalen').addEventListener('input', toonFormuleVoorbeeld);
+    berekendBody.querySelectorAll('[data-bewerk]').forEach(b => b.addEventListener('click', () => {
+      const d = M.berekend[parseInt(b.getAttribute('data-bewerk'), 10)];
+      berekendBewerkt = d.naam;
+      renderBerekendDialoog(d);
+    }));
+    berekendBody.querySelectorAll('[data-weg]').forEach(b => b.addEventListener('click', () => {
+      const d = M.berekend[parseInt(b.getAttribute('data-weg'), 10)];
+      const vorige = vangWeergave();
+      bewaarInManifest('berekend', M.berekend.filter(x => x !== d));
+      delete fieldConfig[d.naam];
+      verwerkKolomWijziging();
+      ververScherm(vorige);
+      berekendBewerkt = null;
+      renderBerekendDialoog(d); // de formule blijft in het formulier staan, zodat verwijderen terug te draaien is
+      melding(berekendMelding, 'Kolom "' + d.naam + '" is verwijderd.');
+    }));
+    melding(berekendMelding, '');
+    toonFormuleVoorbeeld();
+  }
+  const berekendMelding = document.getElementById('berekendMelding');
+  function leesBerekendInvoer(){
+    const kenmerkEl = berekendBody.querySelector('#bkKenmerk');
+    const dec = parseInt(berekendBody.querySelector('#bkDecimalen').value, 10);
+    const def = {naam: berekendBody.querySelector('#bkNaam').value.trim(), formule: berekendBody.querySelector('#bkFormule').value.trim()};
+    if (Number.isFinite(dec)) def.decimalen = Math.max(0, Math.min(6, dec));
+    if (kenmerkEl && kenmerkEl.value) def.kenmerk = kenmerkEl.value;
+    const uitleg = berekendBody.querySelector('#bkUitleg').value.trim();
+    if (uitleg) def.omschrijving = uitleg;
+    return def;
+  }
+  // Kolommen die een formule mag gebruiken: berekende kolommen alleen als ze er eerder in de lijst staan.
+  function kolommenVoorFormule(){
+    const plek = berekendBewerkt ? M.berekend.findIndex(d => d.naam === berekendBewerkt) : M.berekend.length;
+    const later = new Set(M.berekend.slice(plek).map(d => d.naam));
+    return columns.filter(c => !(c.berekend && later.has(c.name)));
+  }
+  function toonFormuleVoorbeeld(){
+    const el = berekendBody.querySelector('#bkVoorbeeld');
+    const def = leesBerekendInvoer();
+    if (!def.formule){ el.innerHTML = ''; return; }
+    try {
+      const fn = formuleVoor(def, kolommenVoorFormule());
+      const voorbeelden = [];
+      let leeg = 0;
+      rawRows.forEach(r => {
+        const v = formuleUitkomst(fn, r, def);
+        if (v === null) leeg++; else if (voorbeelden.length < 5) voorbeelden.push(rekenTekst(v));
+      });
+      el.innerHTML = `<div class="dlg-ok">${voorbeelden.length ? 'Voorbeeld: ' + voorbeelden.map(escapeHtml).join(' &middot; ') : 'Alle uitkomsten zijn leeg.'}</div>` +
+        (leeg && voorbeelden.length ? `<div class="dlg-hint">${leeg.toLocaleString('nl-NL')} van ${rawRows.length.toLocaleString('nl-NL')} rijen krijgen geen uitkomst.</div>` : '');
+    } catch(err){ el.innerHTML = `<div class="dlg-fout">${escapeHtml(err.message)}</div>`; }
+  }
+  document.getElementById('btnBerekendNieuw').addEventListener('click', () => { berekendBewerkt = null; renderBerekendDialoog({}); });
+  document.getElementById('btnBerekendOpslaan').addEventListener('click', () => {
+    const def = leesBerekendInvoer();
+    if (!def.naam){ melding(berekendMelding, 'Geef de kolom een naam.', true); return; }
+    if (def.naam !== berekendBewerkt && (columns.some(c => c.name === def.naam) || M.berekend.some(d => d.naam === def.naam))){
+      melding(berekendMelding, 'Er is al een kolom met deze naam.', true); return;
+    }
+    try { const fn = formuleVoor(def, kolommenVoorFormule()); rawRows.forEach(r => fn(r)); }
+    catch(err){ melding(berekendMelding, err.message, true); return; }
+    const vorige = vangWeergave();
+    const oudeKolom = berekendBewerkt ? getColumn(berekendBewerkt) : null;
+    const oudeCfg = berekendBewerkt ? fieldConfig[berekendBewerkt] : null;
+    bewaarInManifest('berekend', berekendBewerkt ? M.berekend.map(d => d.naam === berekendBewerkt ? def : d) : [...M.berekend, def]);
+    if (berekendBewerkt) delete fieldConfig[berekendBewerkt];
+    verwerkKolomWijziging();
+    const kol = getColumn(def.naam);
+    // Zelfde soort uitkomst: wat de gebruiker over deze kolom had ingesteld blijft gelden.
+    if (oudeCfg && kol && oudeKolom && oudeKolom.type === kol.type && oudeKolom.kenmerk === kol.kenmerk) fieldConfig[def.naam] = oudeCfg;
+    ververScherm(vorige);
+    berekendBewerkt = null;
+    renderBerekendDialoog({});
+    melding(berekendMelding, 'Kolom "' + def.naam + '" is berekend. ' + bewaarUitleg());
+  });
+  document.getElementById('miBerekend').addEventListener('click', openBerekendDialoog);
+  document.getElementById('btnConfigBerekend').addEventListener('click', openBerekendDialoog);
+
+  // =====================================================================================
+  // ---------- Koppelingen opnieuw uitvoeren ----------
+  // `koppelLog` = wat op de huidige lijst is uitgevoerd; M.koppelingen = wat het manifest kent.
+  // =====================================================================================
+  function koppelHandtekening(k){
+    const b = k.bron || {};
+    return JSON.stringify([k.soort || 'bestand', k.modus || 'join', b.url || b.bestand || '', b.laag || b.tabblad || '', b.bereik || '', b.bbox || '',
+      (k.sleutels || []).map(s => [s.lijst, s.bron]), k.relatie || '']);
+  }
+  function alleKoppelingen(){
+    const uit = new Map();
+    [...M.koppelingen, ...koppelLog].forEach(k => uit.set(koppelHandtekening(k), k));
+    return [...uit.values()];
+  }
+  function koppelingGedaan(k){
+    const h = koppelHandtekening(k);
+    return koppelLog.find(x => koppelHandtekening(x) === h) || null;
+  }
+  function registreerKoppeling(log){
+    const h = koppelHandtekening(log);
+    const i = koppelLog.findIndex(k => koppelHandtekening(k) === h);
+    if (i >= 0) koppelLog[i] = log; else koppelLog.push(log);
+    bewaarInManifest('koppelingen', alleKoppelingen());
+  }
+  function vergeetKoppeling(k){
+    const h = koppelHandtekening(k);
+    koppelLog = koppelLog.filter(x => koppelHandtekening(x) !== h);
+    bewaarInManifest('koppelingen', M.koppelingen.filter(x => koppelHandtekening(x) !== h));
+  }
+  function werkKoppelKnopBij(){
+    const btn = document.getElementById('btnConfigKoppel');
+    const n = alleKoppelingen().filter(k => !koppelingGedaan(k)).length;
+    btn.style.display = n ? '' : 'none';
+    btn.textContent = 'Koppelingen uitvoeren (' + n + ')';
+  }
+
+  // Kolom in de lijst bij een sleutel uit het manifest: op naam, anders op lijstPatroon (regexp).
+  function kolomVoorSleutel(naam, patroon){
+    const namen = Object.keys(rawRows[0] || {});
+    let kol = vindKolomNaam(naam || '', namen);
+    if (!kol && patroon){ const re = maakRegex(patroon); kol = namen.find(n => re.test(n.trim())) || null; }
+    if (!kol) throw Object.assign(new Error('De lijst heeft geen kolom "' + (naam || patroon) + '".'), {ontbreekt: true});
+    return kol;
+  }
+
+  // Voert één vastgelegde koppeling uit op de huidige lijst. Is hij al eerder op deze lijst uitgevoerd,
+  // dan worden de kolommen of de relatie van toen ververst. Geeft een regel tekst met het resultaat.
+  async function voerKoppelingUit(k, bestandRijen, voortgang){
+    const lijst = rawRows;
+    const modus = k.modus || 'join';
+    const bron = k.bron || {};
+    const paren = (k.sleutels || []).map(s => ({basis: kolomVoorSleutel(s.lijst, s.lijstPatroon), import: s.bron}));
+    if (modus !== 'append' && !paren.length) throw new Error('Er staan geen sleutels bij deze koppeling.');
+    let rows, extra = '';
+    if (k.soort === 'bag'){
+      rows = await haalBagRijen({url: bron.url || bagBron().url, laag: bron.laag, basis: paren.map(p => p.basis), import: paren.map(p => p.import), velden: k.kolommen || []}, voortgang);
+    } else if (k.soort === 'wfs'){
+      const op = bron.opzoeken || (paren[0] ? {lijst: paren[0].basis, veld: paren[0].import} : null);
+      const bereik = bron.bereik || (op ? 'lijst' : 'alles');
+      const fc = await haalWfsObjecten({url: bron.url, laag: bron.laag, bereik, max: bron.max || 5000, bbox: bron.bbox,
+        lijstKolom: bereik === 'lijst' && op ? kolomVoorSleutel(op.lijst, op.lijstPatroon) : null, laagVeld: op && op.veld}, voortgang);
+      rows = geojsonNaarRijen(fc);
+      if (fc.afgekapt) extra = ' Let op: alleen de eerste ' + rows.length.toLocaleString('nl-NL') + ' objecten zijn opgehaald' + (fc.totaal ? ' van ' + fc.totaal.toLocaleString('nl-NL') : '') + '.';
+    } else rows = bestandRijen;
+    if (rawRows !== lijst) throw new Error('Afgebroken: er is intussen een andere lijst geopend.');
+    if (!rows || !rows.length) throw new Error('De bron gaf niets terug voor deze lijst.');
+    const velden = new Set(rows.flatMap(r => Object.keys(r)));
+    const mist = paren.find(p => !velden.has(p.import));
+    if (mist) throw new Error('De bron heeft geen veld "' + mist.import + '".');
+
+    const eerder = koppelingGedaan(k);
+    const log = Object.assign({}, k, {wanneer: new Date().toISOString()});
+    let tekst;
+    if (modus === 'append'){
+      const r = voegRijenToe(rows, [...velden]);
+      tekst = r.added + ' rijen toegevoegd' + (r.skipped ? ', ' + r.skipped + ' identieke overgeslagen' : '') + '.';
+    } else if (modus === 'relatie'){
+      const naam = k.relatie || k.naam || 'Gekoppeld';
+      const r = voegRelatieToe(rows, paren, naam, eerder ? relaties.find(x => x.naam === naam) : null);
+      tekst = r.met + ' van ' + rawRows.length + ' rijen hebben gekoppelde rijen.';
+    } else {
+      const wens = k.kolommen || [...velden].filter(v => !paren.some(p => p.import === v));
+      const weg = wens.filter(v => !velden.has(v));
+      const r = voegJoinToe(rows, paren, wens.filter(v => velden.has(v)), {
+        prefix: k.voorvoegsel || (k.soort === 'bag' ? 'BAG ' : ''), geom: k.geometrie !== false, als: k.kolommenAls,
+        eigen: eerder ? Object.values(eerder.kolommenAls || {}) : []
+      });
+      log.kolommenAls = r.doel;
+      tekst = r.matched + ' van ' + rawRows.length + ' rijen verrijkt.' + (weg.length ? ' Niet meer in de bron: ' + weg.join(', ') + '.' : '');
+    }
+    registreerKoppeling(log);
+    verwerkKolomWijziging();
+    return tekst + extra;
+  }
+
+  const koppelDialog = document.getElementById('koppelDialog');
+  const koppelBody = document.getElementById('koppelBody');
+  const koppelBestandInput = document.getElementById('koppelBestandInput');
+  const btnKoppelAlles = document.getElementById('btnKoppelAlles');
+  let koppelStatus = new Map(); // handtekening -> {soort: 'bezig'|'ok'|'fout', tekst, ontbreekt}
+  let koppelBezig = false;
+  let koppelBestandVoor = null;
+  const isBestandKoppeling = (k) => k.soort !== 'bag' && k.soort !== 'wfs';
+
+  function renderKoppelDialoog(){
+    const lijst = alleKoppelingen();
+    koppelBody.innerHTML = lijst.length ? lijst.map((k, i) => {
+      const b = k.bron || {};
+      const st = koppelStatus.get(koppelHandtekening(k));
+      const gedaan = koppelingGedaan(k);
+      const hoe = {join: 'kolommen in de lijst', relatie: 'relatie', append: 'rijen toevoegen'}[k.modus || 'join'] || k.modus;
+      const sleutels = (k.sleutels || []).map(s => (s.lijst || s.lijstPatroon) + ' = ' + s.bron).join(' + ');
+      const bron = isBestandKoppeling(k) ? 'bestand ' + (b.bestand || '') + (b.tabblad ? ', tabblad ' + b.tabblad : '') : hostVan(b.url || bagBron().url) + (b.laag ? ', laag ' + b.laag : '');
+      const status = st ? `<small class="${st.soort === 'fout' ? 'dlg-fout' : 'dlg-ok'}">${escapeHtml(st.tekst)}</small>`
+        : (gedaan ? `<small>Uitgevoerd op ${escapeHtml(new Date(gedaan.wanneer).toLocaleString('nl-NL', {dateStyle: 'short', timeStyle: 'short'}))}</small>` : '<small>Nog niet uitgevoerd op deze lijst</small>');
+      return `<div class="regel-item"><span><strong>${escapeHtml(k.relatie || k.naam || 'Koppeling')}</strong><small>${escapeHtml(bron)} &middot; ${escapeHtml(hoe)}${sleutels ? ' &middot; ' + escapeHtml(sleutels) : ''}</small>${status}</span>
+        <button type="button" class="small" data-doe="${i}" ${koppelBezig ? 'disabled' : ''}>${isBestandKoppeling(k) ? 'Bestand kiezen...' : (gedaan ? 'Verversen' : 'Uitvoeren')}</button>
+        <button type="button" class="small" data-vergeet="${i}" title="Uit de lijst en het manifest halen. Kolommen en relaties die er al zijn, blijven staan." ${koppelBezig ? 'disabled' : ''}>Vergeten</button></div>`;
+    }).join('') : '<p class="muted-note">Er zijn nog geen koppelingen vastgelegd. Wat je via het menu Koppelen doet, komt hier te staan.</p>';
+    btnKoppelAlles.disabled = koppelBezig || !lijst.some(k => !isBestandKoppeling(k));
+    koppelBody.querySelectorAll('[data-doe]').forEach(btn => btn.addEventListener('click', () => {
+      const k = lijst[parseInt(btn.getAttribute('data-doe'), 10)];
+      if (isBestandKoppeling(k)){ koppelBestandVoor = k; koppelBestandInput.click(); }
+      else voerKoppelingenUit([k]);
+    }));
+    koppelBody.querySelectorAll('[data-vergeet]').forEach(btn => btn.addEventListener('click', () => {
+      vergeetKoppeling(lijst[parseInt(btn.getAttribute('data-vergeet'), 10)]);
+      renderKoppelDialoog();
+      werkKoppelKnopBij();
+    }));
+  }
+  function openKoppelDialoog(){
+    if (!rawRows.length) return;
+    if (!koppelBezig) koppelStatus = new Map();
+    renderKoppelDialoog();
+    openDialoog(koppelDialog);
+  }
+  // Voert koppelingen na elkaar uit: een latere kan een kolom nodig hebben die een eerdere toevoegt.
+  async function voerKoppelingenUit(lijst, bestandRijen){
+    if (koppelBezig) return;
+    koppelBezig = true;
+    const vorige = inViewer() ? vangWeergave() : null;
+    const wachtrij = lijst.slice();
+    let gewijzigd = false;
+    while (wachtrij.length){
+      const k = wachtrij.shift();
+      const h = koppelHandtekening(k);
+      const zet = (soort, tekst, ontbreekt) => { koppelStatus.set(h, {soort, tekst, ontbreekt}); renderKoppelDialoog(); };
+      zet('bezig', 'Bezig...');
+      try {
+        zet('ok', await voerKoppelingUit(k, bestandRijen, t => zet('bezig', t)));
+        gewijzigd = true;
+        // Wat eerder strandde op een ontbrekende kolom, kan nu misschien wel.
+        alleKoppelingen().forEach(a => {
+          const st = koppelStatus.get(koppelHandtekening(a));
+          if (st && st.ontbreekt && !isBestandKoppeling(a) && !wachtrij.includes(a)){ st.ontbreekt = false; wachtrij.push(a); }
+        });
+      } catch(err){ zet('fout', err.message, !!err.ontbreekt); }
+    }
+    koppelBezig = false;
+    renderKoppelDialoog();
+    if (gewijzigd) ververScherm(vorige);
+    werkKoppelKnopBij();
+  }
+  btnKoppelAlles.addEventListener('click', () => voerKoppelingenUit(alleKoppelingen().filter(k => !isBestandKoppeling(k))));
+  document.getElementById('miKoppelHerhaal').addEventListener('click', openKoppelDialoog);
+  document.getElementById('btnConfigKoppel').addEventListener('click', () => {
+    openKoppelDialoog();
+    voerKoppelingenUit(alleKoppelingen().filter(k => !isBestandKoppeling(k) && !koppelingGedaan(k)));
+  });
+  koppelBestandInput.addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    const k = koppelBestandVoor;
+    koppelBestandInput.value = '';
+    if (!file || !k) return;
+    try {
+      const rows = await leesKoppelBestand(file, k.bron && k.bron.tabblad);
+      if (rows) await voerKoppelingenUit([k], rows);
+    } catch(err){
+      koppelStatus.set(koppelHandtekening(k), {soort: 'fout', tekst: err.message});
+      renderKoppelDialoog();
+    }
+  });
+  async function leesKoppelBestand(file, tabblad){
+    if (TEKST_BESTAND_RE.test(file.name || '')){
+      const r = await leesJsonBestand(file);
+      if (r.soort === 'manifest') throw new Error('Dit is een manifest, geen gegevensbestand.');
+      return geojsonNaarRijen(r.obj);
+    }
+    const wb = readWorkbookBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+    let naam = wb.SheetNames.includes(tabblad) ? tabblad : wb.SheetNames[0];
+    if (!wb.SheetNames.includes(tabblad) && wb.SheetNames.length > 1){
+      naam = await new Promise(klaar => showImportSheetPicker(wb, file.name, klaar));
+    }
+    return sheetToRows(wb, naam);
+  }
+
+  // =====================================================================================
+  // ---------- Benoemde weergaven: filters, zoektekst, sortering (en kolommen) bewaren ----------
+  // =====================================================================================
+  const btnWeergaven = document.getElementById('btnWeergaven');
+  const weergavenMenu = document.getElementById('weergavenMenu');
+  let actieveWeergave = null;  // {naam, staat} van de laatst gekozen weergave
+  let weergaveTerug = null;    // hoe het stond voordat de eerste weergave gekozen werd
+
+  function vangWeergave(zonderKolommen){
+    const filters = {};
+    activeFacetFields().forEach(naam => {
+      const st = facetState[naam];
+      if (!st) return;
+      const type = fieldConfig[naam].facetType;
+      if (st instanceof Set){ if (st.size) filters[naam] = {type, waarden: [...st]}; }
+      else if (st.min != null || st.max != null) filters[naam] = {type, min: st.min ?? null, max: st.max ?? null};
+    });
+    const w = {zoeken: searchQuery, sortering: sortState.col ? {kolom: sortState.col, richting: sortState.dir === 1 ? 'oplopend' : 'aflopend'} : null,
+      filters, legeVerbergen: [...legeVerbergen]};
+    if (!zonderKolommen){
+      w.kolommen = columns.filter(c => fieldConfig[c.name] && fieldConfig[c.name].visible).map(c => c.name);
+      w.rijgroepen = activeRowGroupFields().map(c => c.name);
+      w.toonAantalKolom = toonAantalKolom;
+      w.kaart = kaartWeergave;
+    }
+    return w;
+  }
+  // Kolommen, groepering en filtertypes van een weergave in de instellingen zetten.
+  // Geeft de kolomnamen terug die deze lijst niet heeft.
+  function pasWeergaveInstellingenToe(w){
+    const mist = new Set();
+    const bestaat = (n) => { if (getColumn(n)) return true; mist.add(n); return false; };
+    if (Array.isArray(w.kolommen)){
+      const zichtbaar = new Set(w.kolommen.filter(bestaat));
+      if (zichtbaar.size) columns.forEach(c => { fieldConfig[c.name].visible = zichtbaar.has(c.name); });
+    }
+    if (Array.isArray(w.rijgroepen)){
+      columns.forEach(c => { fieldConfig[c.name].rowGroupLevel = null; });
+      w.rijgroepen.filter(bestaat).slice(0, ROW_GROUP_MAX_LEVELS).forEach((n, i) => { fieldConfig[n].rowGroupLevel = i + 1; });
+    }
+    if (typeof w.toonAantalKolom === 'boolean') toonAantalKolom = w.toonAantalKolom;
+    if (w.kaart !== undefined) kaartWeergave = w.kaart;
+    legeVerbergen = new Set((w.legeVerbergen || []).filter(bestaat));
+    Object.keys(w.filters || {}).filter(bestaat).forEach(n => {
+      fieldConfig[n].facet = true;
+      if (w.filters[n].type) fieldConfig[n].facetType = w.filters[n].type;
+    });
+    if (w.sortering && w.sortering.kolom) bestaat(w.sortering.kolom);
+    return [...mist];
+  }
+  // Filterkeuzes, zoektekst en sortering terugzetten (na het leegmaken in buildViewerFromConfig).
+  function herstelFilterStaat(w){
+    Object.keys(w.filters || {}).forEach(n => {
+      if (!facetState[n]) return;
+      const f = w.filters[n];
+      if (facetState[n] instanceof Set){ if (Array.isArray(f.waarden)) facetState[n] = new Set(f.waarden); }
+      else if (!Array.isArray(f.waarden)) facetState[n] = {min: f.min ?? null, max: f.max ?? null};
+    });
+    searchQuery = String(w.zoeken || '');
+    searchInput.value = searchQuery;
+    updateSearchClearVisibility();
+    if (w.sortering && getColumn(w.sortering.kolom)) sortState = {col: w.sortering.kolom, dir: w.sortering.richting === 'aflopend' ? -1 : 1};
+  }
+  function kiesWeergave(w, naam){
+    if (naam && !actieveWeergave) weergaveTerug = vangWeergave();
+    const mist = pasWeergaveInstellingenToe(w);
+    actieveWeergave = naam ? {naam, staat: null} : null;
+    if (!naam) weergaveTerug = null;
+    buildViewerFromConfig(w);
+    if (mist.length) alert('Deze lijst heeft niet alle kolommen van de weergave. Overgeslagen: ' + mist.join(', '));
+  }
+  function werkWeergaveKnopBij(){
+    let label = 'Weergaven' + (M.weergaven.length ? ' (' + M.weergaven.length + ')' : '');
+    if (actieveWeergave){
+      const nu = JSON.stringify(vangWeergave());
+      if (actieveWeergave.staat === null) actieveWeergave.staat = nu; // eerste keer getoond na het kiezen
+      label = actieveWeergave.naam + (actieveWeergave.staat === nu ? '' : ' (gewijzigd)');
+    }
+    btnWeergaven.textContent = label + ' \u25BE';
+    btnWeergaven.classList.toggle('actief-filter', !!actieveWeergave);
+  }
+  function weergaveUitleg(w){
+    const delen = Object.keys(w.filters || {}).map(n => {
+      const f = w.filters[n];
+      if (Array.isArray(f.waarden)) return n + ': ' + f.waarden.join(', ');
+      const datum = getColumn(n) && getColumn(n).type === 'datum';
+      const t = (v) => v == null ? '…' : (datum ? new Date(v).toLocaleDateString('nl-NL') : String(v));
+      return n + ': ' + t(f.min) + ' – ' + t(f.max);
+    });
+    if (w.zoeken) delen.push('zoeken: ' + w.zoeken);
+    if (w.sortering && w.sortering.kolom) delen.push('gesorteerd op ' + w.sortering.kolom);
+    return delen.join(' · ') || 'geen filters';
+  }
+  function renderWeergavenMenu(meldingTekst){
+    weergavenMenu.innerHTML = `
+      ${M.weergaven.map((w, i) => `<div class="weergave-regel"><button type="button" class="weergave-kies" data-kies="${i}" title="${escapeAttr(weergaveUitleg(w))}"><strong>${escapeHtml(w.naam)}</strong><small>${escapeHtml(weergaveUitleg(w))}</small></button><button type="button" class="icon-btn" data-weg="${i}" title="Weergave verwijderen" aria-label="Weergave ${escapeAttr(w.naam)} verwijderen">&times;</button></div>`).join('') || '<div class="dlg-hint">Nog geen weergaven bewaard.</div>'}
+      ${weergaveTerug ? '<button type="button" class="weergave-kies" id="btnWeergaveTerug">&#8617; Terug naar hoe het stond</button>' : ''}
+      <div class="weergave-nieuw">
+        <strong>Huidige weergave bewaren</strong>
+        <div style="display:flex;gap:6px;"><input type="text" id="weergaveNaam" placeholder="Naam" value="${actieveWeergave ? escapeAttr(actieveWeergave.naam) : ''}"><button type="button" class="small" id="btnWeergaveBewaar">Bewaren</button></div>
+        <label class="col-toggle-item"><input type="checkbox" id="weergaveKolommen" checked> <span>ook zichtbare kolommen en groepering</span></label>
+        <div class="dlg-hint" id="weergaveMelding">${escapeHtml(meldingTekst || 'Filters, zoektekst en sortering gaan altijd mee. Een bestaande naam wordt overschreven.')}</div>
+      </div>`;
+    weergavenMenu.querySelectorAll('[data-kies]').forEach(b => b.addEventListener('click', () => {
+      const w = M.weergaven[parseInt(b.getAttribute('data-kies'), 10)];
+      weergavenMenu.classList.remove('open');
+      kiesWeergave(w, w.naam);
+    }));
+    weergavenMenu.querySelectorAll('[data-weg]').forEach(b => b.addEventListener('click', () => {
+      const w = M.weergaven[parseInt(b.getAttribute('data-weg'), 10)];
+      bewaarInManifest('weergaven', M.weergaven.filter(x => x !== w));
+      if (actieveWeergave && actieveWeergave.naam === w.naam) actieveWeergave = null;
+      werkWeergaveKnopBij();
+      renderWeergavenMenu('"' + w.naam + '" is verwijderd.');
+    }));
+    const terug = weergavenMenu.querySelector('#btnWeergaveTerug');
+    if (terug) terug.addEventListener('click', () => { weergavenMenu.classList.remove('open'); kiesWeergave(weergaveTerug, null); });
+    const naamEl = weergavenMenu.querySelector('#weergaveNaam');
+    const bewaar = () => {
+      const naam = naamEl.value.trim();
+      if (!naam){ weergavenMenu.querySelector('#weergaveMelding').textContent = 'Geef de weergave eerst een naam.'; naamEl.focus(); return; }
+      // Tekst die net getypt is en nog op de zoekvertraging wacht, hoort er ook bij.
+      if (searchInput.value.trim() !== searchQuery){ searchQuery = searchInput.value.trim(); refreshAllFacetCounts(); renderResults(); }
+      const w = Object.assign({naam}, vangWeergave(!weergavenMenu.querySelector('#weergaveKolommen').checked));
+      const i = M.weergaven.findIndex(x => x.naam.toLowerCase() === naam.toLowerCase());
+      bewaarInManifest('weergaven', i >= 0 ? M.weergaven.map((x, j) => j === i ? w : x) : [...M.weergaven, w]);
+      actieveWeergave = {naam, staat: null};
+      werkWeergaveKnopBij();
+      renderWeergavenMenu('"' + naam + '" is bewaard. ' + bewaarUitleg());
+    };
+    weergavenMenu.querySelector('#btnWeergaveBewaar').addEventListener('click', bewaar);
+    naamEl.addEventListener('keydown', e => { if (e.key === 'Enter') bewaar(); });
+  }
+  btnWeergaven.addEventListener('click', e => {
+    e.stopPropagation();
+    const openen = !weergavenMenu.classList.contains('open');
+    colToggleMenu.classList.remove('open');
+    emptyFilterMenu.classList.remove('open');
+    weergavenMenu.classList.toggle('open', openen);
+    if (openen) renderWeergavenMenu();
+  });
+  // Klikken in het menu tekent het opnieuw; de klik mag dan niet als "ernaast" tellen.
+  weergavenMenu.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => weergavenMenu.classList.remove('open'));
+
   // ---------- Opstarten ----------
   function leesScriptJson(id){
     const el = document.getElementById(id);
@@ -7755,6 +8667,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (isVersleuteld(data)) data = null;
       }
     }
+    if (isManifest(mf) || data) manifestOpslagBijwerken = false; // het bewaarde manifest is van een andere viewer
     if (isManifest(mf)){
       viewerHeeftEigenManifest = true;
       const fouten = gebruikManifest(mf, {onthouden: false, ookMetFouten: true});

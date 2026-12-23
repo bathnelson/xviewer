@@ -28,16 +28,32 @@ Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze
 | `kaart` | `achtergrond`, `kleurOp` (kenmerk of kolom), en regexps `lat`, `lon`, `rdX`, `rdY` |
 | `bronnen` | WFS- en BAG-bronnen, zie hieronder |
 | `velden` | Instellingen per exacte kolomnaam; wint van de regexps |
-| `weergave`, `koppelingen` | Door de viewer geschreven. `koppelingen` is een logboek en wordt niet automatisch opnieuw uitgevoerd |
+| `berekend` | Berekende kolommen: `naam`, `formule`, en zo nodig `decimalen`, `kenmerk`, `omschrijving` |
+| `koppelingen` | Koppelingen die opnieuw uit te voeren zijn, zie *Koppelen en kaart* |
+| `weergaven` | Benoemde weergaven: filters, zoektekst, sortering, en eventueel zichtbare kolommen en groepering |
+| `weergave` | Door de viewer geschreven: kleurprofiel, vaste kolommen, volgorde van filters, kaart |
 
 **Kenmerk**: een kolom krijgt het eerste kenmerk waarvan `kolomnaam` past, of waarvan minstens `minAandeel` van de waarden aan `waarde` voldoet (en minstens één aan `waardeVereist`), tenzij `nietKolomnaam` past. `type` beperkt tot `tekst`, `getal` of `datum`. Verder: `klassen` (met `facet: "klassen"`), `splitsen`, `getalAanvullen` (voorloopnullen), `categorie`, `sleutel`, `zichtbaar`, `filter`, `doorzoekbaar`, `volgorde: "badges"`, `groepswaarde: "gemiddelde"`. `weergave.soort` is `badge` (kleuren per `waarde` of `patroon`), `link` (`url` met `{waarde}`), `valuta` of `eenheid`. Op het configuratiescherm is het kenmerk per kolom te wijzigen.
 
 **Bron**: `naam`, `soort` (`wfs` of `bag`), `url`, `laag`, `sleutel`, `omschrijving`, en zo nodig `apiSleutel`, `apiSleutelNaam`, `apiSleutelIn` (`query` of `header`). Met `"bronnenBeperken": true` vraagt de viewer alleen servers op die in `bronnen` of `toegestaneHosts` staan, ook voor kaarttegels. Dit is een afspraak, geen beveiliging: wie het manifest kan wijzigen, kan ook de lijst wijzigen.
 
+Wat je in de viewer aan `berekend`, `koppelingen` en `weergaven` toevoegt, komt meteen in het actieve manifest en wordt in de browser onthouden. Een weergave bevat de gekozen filterwaarden; let daarop als je het manifest deelt. Zonder actief manifest, of in een opgeslagen viewer, blijft het in de sessie tot je het manifest of de HTML opslaat.
+
+### Formules
+
+Eigen rekentaal zonder `eval` (`compileFormule`), in de stijl van Nederlandstalig Excel. Argumenten scheiden met `;`, decimalen met een komma of punt.
+
+- `[Kolomnaam]` (hoofdletters tellen niet mee) of `{kenmerk}`: de eerste kolom met dat kenmerk, zodat de formule ook werkt als de kolom anders heet
+- `+ - * / ^`, `&` (tekst plakken), `= <> < <= > >=`
+- `ALS`, `SCHAKELEN`, `EN`, `OF`, `NIET`, `ISLEEG`, `EERSTE` (eerste gevulde waarde), `SOM`, `GEMIDDELDE`, `MIN`, `MAX`, `ABS`, `AFRONDEN`, `GETAL`, `JAAR`, `VANDAAG`, `TEKST.SAMENVOEGEN`, `LINKS`, `RECHTS`, `LENGTE`, `HOOFDLETTERS`, `BEVAT`, `PAST` (regexp)
+
+Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[E-G]$"); "hoog"; "laag")`. Rekenen met een leeg veld of delen door nul geeft een lege uitkomst; `SOM` en `GEMIDDELDE` slaan lege velden over. Een formule mag eerdere berekende kolommen gebruiken. Ontbreekt een kolom, of heeft het bestand zelf al een kolom met die naam, dan wordt de formule overgeslagen en staat de reden in het venster.
+
 ## Koppelen en kaart
 
 - **Bestand koppelen**: kies een of meer sleutelparen (kolom in de lijst = kolom in het bestand) en daarna: join in de lijst, relatie, of rijen toevoegen. Hoofdletters, spaties en voorloopnullen tellen niet mee. Een join neemt bij meer matches de eerste.
-- **Relatie**: de rijen blijven apart. De lijst krijgt een aantalkolom; een klik daarop of het detailvenster toont de gekoppelde rijen. Beheer via Koppelen > Relaties beheren.
+- **Relatie**: de rijen blijven apart. De lijst krijgt een aantalkolom; een klik daarop of het detailvenster toont de gekoppelde rijen, één rij als formulier en meer rijen als tabel. Spatie of Esc sluit alles. Beheer via Koppelen > Relaties beheren.
+- **Opnieuw uitvoeren** (`voerKoppelingUit`): elke koppeling wordt vastgelegd in `koppelingen`. Opent een nieuw bestand, dan staat bovenaan het configuratiescherm "Koppelingen uitvoeren (n)". BAG en WFS gaan vanzelf, na elkaar; een bestand kies je zelf. Op een lijst waar de koppeling al op is uitgevoerd, worden de kolommen of relatie ververst. `lijstPatroon` naast `lijst` in een sleutel is een regexp voor als de kolom anders heet.
 - **BAG**: via de WFS van PDOK, op pand- of verblijfsobject-ID of op postcode + huisnummer. Nummeraanduiding-ID's staan niet in die WFS.
 - **WFS**: alles tot een maximum, binnen het kaartbeeld, of alleen wat bij de lijst hoort. De server moet GeoJSON leveren en CORS toestaan.
 - **GeoJSON**: openen, koppelen en exporteren. RD-coördinaten worden omgerekend (ongeveer 1 m nauwkeurig). Geometrie hangt als `__geom` aan de rij en telt niet als kolom.
@@ -174,6 +190,7 @@ Facetten tonen **live tellingen** die meebewegen met andere actieve filters (cro
 | | Excel per regel... | Exporteert elke (gefilterde) rij als apart .xlsx-bestand in een ZIP (zie *Excel per regel*) |
 | **Weergave** | Kolommen aanpassen | Terug naar configuratiescherm |
 | | Filters aanpassen | Zet facet-edit-modus aan |
+| | Berekende kolommen... | Kolommen met een formule toevoegen, wijzigen of verwijderen |
 | | Opslaan | Alias voor "Opslaan als HTML" |
 
 ### "Opslaan als HTML" (`buildConfiguredHtmlString`)
