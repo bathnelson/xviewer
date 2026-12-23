@@ -4528,26 +4528,28 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <tbody>${toon.map(r => `<tr>${kol.map(n => `<td>${cel(r[n])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` +
       (rijen.length > toon.length ? `<div class="dlg-hint">en nog ${rijen.length - toon.length} rijen</div>` : '');
   }
-  function openRelatieDialoog(rel, row){
-    const rijen = relatieRijenVoor(rel, row);
+  // rows: één rij, of alle rijen van een groep (dan de gekoppelde rijen samen, zonder dubbelen).
+  function openRelatieDialoog(rel, rows){
+    const rijen = [...new Set([].concat(rows).flatMap(r => relatieRijenVoor(rel, r)))];
     document.getElementById('relatieTitel').textContent = rel.naam + ' (' + rijen.length + ')';
     document.getElementById('relatieBody').innerHTML = relatieTabelHtml(rel, rijen, 500);
     openDialoog(relatieDialog);
   }
   function relatieVoorKolom(naam){ return relaties.find(r => r.telKolom === naam) || null; }
-  function rijVoorElement(el){
+  function rijenVoorElement(el){
     const tr = el.closest('tr');
     const entry = tr ? navigableRows.find(e => e.tr === tr) : null;
-    return entry ? entry.row : null;
+    if (!entry) return [];
+    return entry.kind === 'group' ? collectLeafRows(entry.child.node, []) : [entry.row];
   }
   tableBody.addEventListener('click', e => {
     const knop = e.target.closest('.relatie-knop');
     if (!knop) return;
     e.stopPropagation();
     const rel = relaties.find(r => r.id === knop.getAttribute('data-relatie'));
-    const row = rijVoorElement(knop);
-    if (rel && row) openRelatieDialoog(rel, row);
-  });
+    const rows = rijenVoorElement(knop);
+    if (rel && rows.length) openRelatieDialoog(rel, rows);
+  }, true); // capture: vóór de klik op de rij zelf, die een groep in- of uitklapt
   function relatieSectiesHtml(row){
     return relaties.map(rel => {
       const rijen = relatieRijenVoor(rel, row);
