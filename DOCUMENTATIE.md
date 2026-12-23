@@ -68,9 +68,15 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 - **GeoJSON**: openen, koppelen en exporteren. RD-coördinaten worden omgerekend (ongeveer 1 m nauwkeurig). Geometrie hangt als `__geom` aan de rij en telt niet als kolom.
 - **Kaart** (Leaflet 1.9.4, inline): Lijst / Beide / Kaart, volgt de filters, maximaal 20.000 objecten. Onder zoomniveau 15 staan vlakken als punt.
 
+## Buildnummer
+
+Naast de titel staat het buildnummer (`.build-nr` in de HTML). Hoog het op bij elke publicatie. Een opgeslagen HTML houdt het nummer van de viewer waarmee hij is gemaakt.
+
 ## Link met voorvoegsel
 
 Op het configuratiescherm kan elke kolom als link getoond worden: de waarde komt achter een instelbaar voorvoegsel (bv. een SharePoint-map), of op de plek van `{waarde}`. Spaties en leestekens worden gecodeerd, `/` en `\` blijven mapgrenzen. Alleen `http(s)`. In het manifest: `linkVoorvoegsel` onder `velden`.
+
+Een **relatie** toont in de lijst standaard het aantal gekoppelde rijen. Op het configuratiescherm kies je bij "cel toont" een kolom uit de gekoppelde rijen: de lijst toont dan hooguit drie verschillende waarden, met een knop voor de rijen zelf. Eén kolom van de relatie kan een link met voorvoegsel zijn, ook in de details en het relatievenster. In het manifest, onder de aantalkolom: `"velden": {"Mappen (aantal)": {"relatieToont": "mapnaam", "relatieLinkKolom": "mapnaam", "linkVoorvoegsel": "https://.../"}}`. Zoeken, filteren, sorteren en exporteren gebruiken nog het aantal.
 
 ## Beperkte viewer
 
