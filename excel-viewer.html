@@ -2696,6 +2696,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   const VELD_SLEUTELS = {
     kenmerk: 'kenmerk', zichtbaar: 'visible', doorzoekbaar: 'searchable', filter: 'facet', filterType: 'facetType',
     groep: 'customGroup', niveau: 'groupLevel', rijgroep: 'rowGroupLevel', linkWeergave: 'urlWeergave', linkVoorvoegsel: 'linkVoorvoegsel',
+    relatieToont: 'relatieToont', relatieLinkKolom: 'relatieLinkKolom',
     kenmerkWeergave: 'kenmerkWeergave', klikbareLink: 'renderAsUrlLink', scheiding: 'splitDelimiter'
   };
   function pasVeldenToe(alleen){
@@ -3401,6 +3402,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     s = s.replace(/\\/g, '/').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
     return vv.includes('{waarde}') ? vv.split('{waarde}').join(s) : vv + s;
   }
+  // De link als HTML, of '' als de kolom geen (geldig) voorvoegsel heeft.
+  function voorvoegselLinkHtml(v, tekst, cfg, kolomnaam, tokens){
+    const url = cfg && cfg.linkVoorvoegsel ? linkMetVoorvoegsel(cfg.linkVoorvoegsel, v) : null;
+    if (!url) return '';
+    const knop = cfg.urlWeergave === 'knop';
+    const label = knop ? escapeHtml(linkKorteTekst(url, 'knop', kolomnaam)) : highlightTokens(escapeHtml(tekst), tokens || []);
+    return `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="${knop ? 'link-knop' : 'derived-link'}" title="${escapeAttr(knop ? tekst : url)}">${label} &#8599;</a>`;
+  }
   // Korte tekst voor een link: de sitenaam, of een knoplabel op basis van de kolomnaam.
   function linkKorteTekst(url, weergave, kolomnaam){
     if (weergave === 'knop'){
@@ -3748,11 +3757,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <select data-field="${escapeAttr(c.name)}" data-role="urlWeergave">
         ${URL_WEERGAVEN.map(o => `<option value="${o.value}" ${urlWeergaveVan(c.name)===o.value?'selected':''}>${o.label}</option>`).join('')}
       </select></label>`);
-    if (!c.suggestUrlLink && !c.isRelatie){
+    const rel = c.isRelatie ? relatieVoorKolom(c.name) : null;
+    const relOpties = (gekozen) => rel.kolommen.map(n => `<option value="${escapeAttr(n)}" ${n === gekozen ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+    if (rel) extraToggles.push(`<label class="meta-toggle" title="Wat er in de lijst staat voor de gekoppelde rijen">cel toont
+      <select class="relatie-toont"><option value="">het aantal gekoppelde rijen</option>${relOpties(fieldConfig[c.name].relatieToont)}</select></label>`);
+    if (!c.suggestUrlLink && (!c.isRelatie || rel)){
       const vv = fieldConfig[c.name].linkVoorvoegsel || '';
       extraToggles.push(`<div class="link-instelling" data-link-veld="${escapeAttr(c.name)}">
-        <label class="meta-toggle"><input type="checkbox" class="link-aan" ${vv ? 'checked' : ''}> Toon als link met voorvoegsel</label>
+        <label class="meta-toggle"><input type="checkbox" class="link-aan" ${vv ? 'checked' : ''}> Toon ${rel ? 'een kolom ' : ''}als link met voorvoegsel</label>
         <div class="link-velden" style="display:${vv ? 'block' : 'none'};">
+          ${rel ? `<label class="meta-toggle">kolom <select class="link-kolom"><option value="">(kies een kolom)</option>${relOpties(fieldConfig[c.name].relatieLinkKolom)}</select></label>` : ''}
           <input type="text" class="link-voorvoegsel" value="${escapeAttr(vv)}" placeholder="https://...sharepoint.com/sites/.../VvE/" aria-label="Voorvoegsel van de link">
           <select class="link-toon" aria-label="Wat de link toont"><option value="volledig">toont de waarde</option><option value="knop" ${fieldConfig[c.name].urlWeergave === 'knop' ? 'selected' : ''}>toont een knop</option></select>
           <div class="link-voorbeeld"></div>
@@ -3760,7 +3774,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     // Kenmerk uit het manifest: herkend, of hier met de hand aan de kolom te koppelen.
     const kenmerkLijst = Object.values(M.kenmerken);
-    if (kenmerkLijst.length && !c.derivedAddress && !beperkt){
+    if (kenmerkLijst.length && !c.derivedAddress && !c.isRelatie && !beperkt){
       const huidig = fieldConfig[c.name].kenmerk || '';
       extraToggles.push(`<label class="meta-toggle" title="Koppel deze kolom aan een kenmerk uit het manifest">kenmerk
         <select data-field="${escapeAttr(c.name)}" data-role="kenmerk">
@@ -3799,21 +3813,38 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </td>
     `;
     const linkEl = tr.querySelector('.link-instelling');
-    if (linkEl) koppelLinkInstelling(linkEl, c);
+    if (linkEl) koppelLinkInstelling(linkEl, c, rel, tr.querySelector('.relatie-toont'));
     return tr;
   }
-  function koppelLinkInstelling(el, c){
+  // rel en relToont: alleen bij een relatie, waar je ook kiest welke kolom de cel toont en welke de link is.
+  function koppelLinkInstelling(el, c, rel, relToont){
     const cfg = fieldConfig[c.name];
     const aan = el.querySelector('.link-aan'), inp = el.querySelector('.link-voorvoegsel'), toon = el.querySelector('.link-toon');
+    const relKolom = el.querySelector('.link-kolom');
+    const voorbeeldWaarde = () => {
+      if (!rel) return c.sample;
+      const rij = rel.rows.find(x => !rekenLeeg(x[relKolom.value]));
+      return rij ? rij[relKolom.value] : null;
+    };
     const werkBij = () => {
+      if (rel) cfg.relatieLinkKolom = aan.checked ? relKolom.value : '';
       el.querySelector('.link-velden').style.display = aan.checked ? 'block' : 'none';
       cfg.linkVoorvoegsel = aan.checked ? inp.value.trim() : '';
       if (aan.checked) cfg.urlWeergave = toon.value;
-      const url = cfg.linkVoorvoegsel ? linkMetVoorvoegsel(cfg.linkVoorvoegsel, c.sample) : null;
+      const url = cfg.linkVoorvoegsel ? linkMetVoorvoegsel(cfg.linkVoorvoegsel, voorbeeldWaarde()) : null;
       const vb = el.querySelector('.link-voorbeeld');
       vb.innerHTML = url ? 'Test: <a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(url) + '</a>'
-        : escapeHtml(cfg.linkVoorvoegsel && c.sample !== null ? 'Het voorvoegsel moet met https:// beginnen.' : 'De waarde komt erachter, of op de plek van {waarde}.');
+        : escapeHtml(rel && !relKolom.value ? 'Kies eerst de kolom.' : cfg.linkVoorvoegsel && voorbeeldWaarde() !== null ? 'Het voorvoegsel moet met https:// beginnen.' : 'De waarde komt erachter, of op de plek van {waarde}.');
     };
+    if (rel){
+      relToont.addEventListener('change', () => { cfg.relatieToont = relToont.value; });
+      // De getoonde kolom is meestal ook de link, en andersom: vul de ander in als die nog leeg is.
+      aan.addEventListener('change', () => { if (aan.checked && !relKolom.value) relKolom.value = relToont.value; });
+      relKolom.addEventListener('change', () => {
+        if (!relToont.value) relToont.value = cfg.relatieToont = relKolom.value;
+        werkBij();
+      });
+    }
     [aan, toon].forEach(x => x.addEventListener('change', werkBij));
     inp.addEventListener('input', werkBij);
     if (aan.checked) werkBij();
@@ -4988,13 +5019,36 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   // ---------- Relaties tonen: knop in de cel, en in de rijdetails ----------
   const relatieDialog = document.getElementById('relatieDialog');
+  // Eén waarde uit een gekoppelde rij; de linkkolom van de relatie wordt een link met voorvoegsel.
+  function relatieWaardeHtml(rel, kolom, v, tokens){
+    if (rekenLeeg(v)) return '';
+    const tekst = v instanceof Date ? v.toLocaleDateString('nl-NL') : String(v);
+    const cfg = fieldConfig[rel.telKolom];
+    const link = cfg && cfg.relatieLinkKolom === kolom ? voorvoegselLinkHtml(v, tekst, cfg, kolom, tokens) : '';
+    if (link) return link;
+    if (looksLikeUrl(v)) return `<a href="${escapeAttr(normalizeUrl(v))}" target="_blank" rel="noopener noreferrer" class="derived-link">${escapeHtml(tekst)} &#8599;</a>`;
+    return highlightTokens(escapeHtml(tekst), tokens || []);
+  }
+  // Cel van een relatie: het aantal, of (cfg.relatieToont) de waarden van één kolom uit de gekoppelde rijen.
+  const RELATIE_CEL_MAX = 3;
+  function relatieCelHtml(rel, rows, aantal, tokens){
+    const kolom = (fieldConfig[rel.telKolom] || {}).relatieToont;
+    const knop = (tekst) => `<button type="button" class="relatie-knop" data-relatie="${escapeAttr(rel.id)}" title="Toon de gekoppelde rijen uit ${escapeAttr(rel.naam)}">${tekst}&#9656;</button>`;
+    if (!kolom || !rel.kolommen.includes(kolom)) return knop(escapeHtml(String(aantal)) + ' ');
+    const rijen = gekoppeldeRijen(rel, rows);
+    if (!rijen.length) return '';
+    const perWaarde = new Map();
+    rijen.forEach(r => { if (!rekenLeeg(r[kolom]) && !perWaarde.has(String(r[kolom]))) perWaarde.set(String(r[kolom]), r[kolom]); });
+    const waarden = [...perWaarde.values()];
+    const meer = waarden.length - RELATIE_CEL_MAX;
+    return waarden.slice(0, RELATIE_CEL_MAX).map(v => `<div>${relatieWaardeHtml(rel, kolom, v, tokens)}</div>`).join('') + knop(meer > 0 ? 'nog ' + meer + ' ' : '');
+  }
   function relatieTabelHtml(rel, rijen, max){
     if (!rijen.length) return '<div class="muted-note">geen gekoppelde rijen</div>';
     const kol = rel.kolommen.filter(n => rijen.some(r => r[n] !== null && r[n] !== undefined && r[n] !== ''));
     const toon = rijen.slice(0, max || 200);
-    const cel = (v) => v === null || v === undefined ? '' : escapeHtml(v instanceof Date ? v.toLocaleDateString('nl-NL') : String(v));
     return `<div class="relatie-tabel-wrap"><table class="relatie-tabel"><thead><tr>${kol.map(n => `<th>${escapeHtml(n)}</th>`).join('')}</tr></thead>
-      <tbody>${toon.map(r => `<tr>${kol.map(n => `<td>${cel(r[n])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` +
+      <tbody>${toon.map(r => `<tr>${kol.map(n => `<td>${relatieWaardeHtml(rel, n, r[n])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` +
       (rijen.length > toon.length ? `<div class="dlg-hint">en nog ${rijen.length - toon.length} rijen</div>` : '');
   }
   // Eén gekoppelde rij als formulier (zoals de rijdetails), meer rijen als tabel.
@@ -5002,9 +5056,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (rijen.length !== 1) return relatieTabelHtml(rel, rijen, max);
     const r = rijen[0];
     return rel.kolommen.filter(n => !rekenLeeg(r[n])).map(n => {
-      const tekst = r[n] instanceof Date ? r[n].toLocaleDateString('nl-NL') : String(r[n]);
-      const html = looksLikeUrl(r[n]) ? `<a href="${escapeAttr(normalizeUrl(r[n]))}" target="_blank" rel="noopener noreferrer" class="derived-link">${escapeHtml(tekst)} &#8599;</a>` : escapeHtml(tekst);
-      return `<div class="row-detail-field"><div class="rdf-name">${escapeHtml(n)}</div><div class="rdf-value">${html}</div></div>`;
+      return `<div class="row-detail-field"><div class="rdf-name">${escapeHtml(n)}</div><div class="rdf-value">${relatieWaardeHtml(rel, n, r[n])}</div></div>`;
     }).join('') || '<div class="muted-note">de gekoppelde rij is leeg</div>';
   }
   function gekoppeldeRijen(rel, rows){
@@ -7004,15 +7056,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (col && col.isRelatie){
       const rel = relatieVoorKolom(col.name);
       if (!rel || !v) return v === 0 ? '<span class="muted-note">0</span>' : '';
-      return `<button type="button" class="relatie-knop" data-relatie="${escapeAttr(rel.id)}" title="Toon de gekoppelde rijen uit ${escapeAttr(rel.naam)}">${escapeHtml(String(v))} &#9656;</button>`;
+      return relatieCelHtml(rel, row ? [row] : [], v, tokens);
     }
     const text = cellDisplayText(v, cfg);
-    const eigenLink = text && cfg && cfg.linkVoorvoegsel ? linkMetVoorvoegsel(cfg.linkVoorvoegsel, v) : null;
-    if (eigenLink){
-      const knop = cfg.urlWeergave === 'knop';
-      const label = knop ? escapeHtml(linkKorteTekst(eigenLink, 'knop', col.name)) : highlightTokens(escapeHtml(text), tokens);
-      return `<a href="${escapeAttr(eigenLink)}" target="_blank" rel="noopener noreferrer" class="${knop ? 'link-knop' : 'derived-link'}" title="${escapeAttr(knop ? text : eigenLink)}">${label} &#8599;</a>`;
-    }
+    const eigenLink = text ? voorvoegselLinkHtml(v, text, cfg, col && col.name, tokens) : '';
+    if (eigenLink) return eigenLink;
     const km = (text && cfg && cfg.kenmerk && cfg.kenmerkWeergave !== false) ? M.kenmerken[cfg.kenmerk] : null;
     if (km && km.weergave === 'link' && (!km.waarde || km.waarde.test(kenmerkTekst(km, v)))){
       const shown = kenmerkTekst(km, v);
@@ -7081,6 +7129,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // rijen in de groep gelijk zijn, anders (indien mogelijk) een zinvol gemiddelde.
   function computeGroupCellHtml(leafRows, col, tokens){
     const cfg = fieldConfig[col.name];
+    if (col.isRelatie && cfg.relatieToont){
+      const rel = relatieVoorKolom(col.name);
+      if (rel) return relatieCelHtml(rel, leafRows, null, tokens);
+    }
     const raw = leafRows.map(r => r[col.name]);
     const nonNull = raw.filter(v => v !== null && v !== undefined && v !== '');
     if (!nonNull.length) return '';
@@ -7146,7 +7198,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // attachNavRowRefs() ze na de innerHTML-toewijzing 1-op-1 kan terugkoppelen aan echte <tr>'s.
   // Naam van een groep; een link met voorvoegsel blijft ook dan een link.
   function groepsNaamHtml(child, col, tokens){
-    if (!fieldConfig[col.name].linkVoorvoegsel) return escapeHtml(child.key);
+    if (col.isRelatie || !fieldConfig[col.name].linkVoorvoegsel) return escapeHtml(child.key);
     if (!child._leafRowsCache) child._leafRowsCache = collectLeafRows(child.node, []);
     return computeGroupCellHtml(child._leafRowsCache, col, tokens) || escapeHtml(child.key);
   }
@@ -8119,9 +8171,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (!columns.length) return m;
     m.velden = {};
     columns.forEach(c => {
-      if (c.derivedAddress || c.isRelatie) return;
+      if (c.derivedAddress) return;
       const cfg = fieldConfig[c.name];
       if (!cfg) return;
+      if (c.isRelatie){ // alleen wat de cel toont; de relatie zelf staat onder koppelingen
+        const rv = {};
+        if (cfg.relatieToont) rv.relatieToont = cfg.relatieToont;
+        if (cfg.relatieLinkKolom && cfg.linkVoorvoegsel) Object.assign(rv, {relatieLinkKolom: cfg.relatieLinkKolom, linkVoorvoegsel: cfg.linkVoorvoegsel, linkWeergave: cfg.urlWeergave || 'volledig'});
+        if (Object.keys(rv).length) m.velden[c.name] = rv;
+        return;
+      }
       const v = {
         kenmerk: cfg.kenmerk || null,
         zichtbaar: !!cfg.visible,
