@@ -11,7 +11,7 @@ De viewer zelf is **neutraal**: hij herkent alleen algemene vormen (getal, datum
 Een manifest is JSON in een bestand met extensie `.inc` (ook `.dat` en `.json` worden gelezen; `.json` wordt soms door beveiliging tegengehouden). Manifesten staan bewust niet in deze openbare repository; laad ze vanaf je eigen computer.
 
 - **Laden**: menu Manifest, of het bestand op het startscherm slepen. De browser onthoudt het laatst geladen manifest, inclusief API-sleutels (localStorage). Een manifest dat uit een versleutelde viewer komt, wordt niet onthouden.
-- **Bewerken**: Manifest > Bekijken / bewerken. Fouten in regexps worden gemeld en het oude manifest blijft dan actief.
+- **Bewerken**: Manifest > Manifest bewerken, zie *Manifest-editor*. Fouten in regexps worden gemeld en het oude manifest blijft dan actief.
 - **Genereren**: Manifest > Opslaan uit huidige instellingen. Dat is het actieve manifest plus `velden`, `weergave` en `koppelingen`.
 - **Inbouwen**: Manifest > Viewer met dit manifest opslaan geeft een lege viewer met het manifest erin (`#embeddedManifest`).
 
@@ -21,7 +21,7 @@ Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze
 |-----------|--------|
 | `kenmerken` | Betekenis van velden, zie hieronder |
 | `categorieen` | Groepen in configuratie en filterpaneel: `sleutel`, `label`, `kolomnaam`, `ingeklapt`, `verborgen` |
-| `adres` | Regexps voor `straat`, `huisnummer`, `toevoeging`, `postcode`, `plaats`; samengevoegd tot `naam` |
+| `adres` | Regexps voor `straat`, `huisnummer`, `toevoeging`, `postcode`, `plaats`; samengevoegd tot `naam`. Passen er meer kolommen bij `toevoeging` (huisletter en toevoeging), dan komen ze allemaal mee: 12A, 12 RD, 12A ZW, 12-2 |
 | `kolommen` | `verbergen`, `nietVerbergen`, `zoekveld`, `welFilter`, `geenFilter`, `groeperenOp`, `titel`, `knopTekst` |
 | `hierarchieen` | Gekoppelde filters, bv. stadsdeel > wijk > buurt |
 | `sleutels` | Kolomnamen die een koppelsleutel kunnen zijn |
@@ -39,6 +39,15 @@ Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze
 **Bron**: `naam`, `soort` (`wfs` of `bag`), `url`, `laag`, `sleutel`, `omschrijving`, en zo nodig `apiSleutel`, `apiSleutelNaam`, `apiSleutelIn` (`query` of `header`). Met `"bronnenBeperken": true` vraagt de viewer alleen servers op die in `bronnen` of `toegestaneHosts` staan, ook voor kaarttegels. Dit is een afspraak, geen beveiliging: wie het manifest kan wijzigen, kan ook de lijst wijzigen.
 
 Wat je in de viewer aan `berekend`, `koppelingen` en `weergaven` toevoegt, komt meteen in het actieve manifest en wordt in de browser onthouden. Een weergave bevat de gekozen filterwaarden; let daarop als je het manifest deelt. Zonder actief manifest, of in een opgeslagen viewer, blijft het in de sessie tot je het manifest of de HTML opslaat.
+
+### Manifest-editor
+
+Formulieren voor kenmerken, kolomregels, bronnen en databestanden, plus een tabblad JSON. Alle tabbladen werken op dezelfde kopie (`ed.m`); onderdelen zonder formulier blijven onaangeroerd.
+
+- Regexps verschijnen als regels ("bevat", "is precies", "begint met", ...) als ze zo te lezen zijn (`patroonNaarRegels`), anders als "past op regexp". Een patroon wordt pas herschreven als je de regel aanpast.
+- Met een geopende lijst toont de editor welke kolommen passen, en kan hij labels maken van de waarden in die kolommen.
+- Bij Databestanden leest "Uit een bestand lezen" de variabelen en veldnamen in. Voorbeeldwaarden komen niet in het manifest.
+- Toepassen behoudt de keuzes per kolom (`pasManifestToeMetBehoud`): een kolom verandert alleen mee waar de standaardinstelling verandert en je die nog had. Wijzig je `velden` of `weergave` in de JSON, dan gelden die en worden alle kolommen opnieuw ingesteld.
 
 ### JavaScript en JSON
 
