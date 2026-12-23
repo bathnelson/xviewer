@@ -1795,6 +1795,43 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .kolom-vinkjes{columns:2;font-size:12px;max-height:170px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px 8px;}
   .kolom-vinkjes label{display:block;break-inside:avoid;}
   textarea.manifest-tekst{width:100%;box-sizing:border-box;min-height:52vh;font-family:Consolas,Menlo,monospace;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:8px;}
+  #manifestTabs{margin:0 auto 0 16px;flex-wrap:wrap;}
+  #manifestVorm h4{margin:18px 0 6px;font-size:13px;border-top:1px solid var(--border);padding-top:12px;}
+  #manifestVorm > h4:first-child{margin-top:0;border-top:none;padding-top:0;}
+  #manifestDialog .dlg-body{flex:1;}
+  .ed-kleur{white-space:nowrap;}
+  .ed-twee{display:grid;grid-template-columns:210px minmax(0,1fr);gap:18px;align-items:start;}
+  .ed-lijst{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;}
+  .ed-lijst > button{display:flex;justify-content:space-between;gap:6px;text-align:left;border:none;background:none;padding:6px 8px;border-radius:6px;font-size:13px;overflow-wrap:anywhere;}
+  .ed-lijst > button:hover{background:#f0f1f3;}
+  .ed-lijst > button.active{background:var(--accent-light);font-weight:600;}
+  .ed-lijst small{color:var(--text-muted);font-weight:400;}
+  .ed-lijst-knoppen{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .ed-kop{display:flex;gap:8px;align-items:center;}
+  .dlg-body input.ed-naam{flex:1;min-width:0;font-size:15px;font-weight:600;padding:6px 8px;}
+  .ed-knoppen{white-space:nowrap;}
+  .ed-knoppen button{margin-left:3px;}
+  .ed-veld{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;margin:7px 0;align-items:start;}
+  .ed-label{padding-top:5px;color:var(--text-muted);font-size:12.5px;}
+  .ed-vink{display:inline-block;margin:4px 14px 4px 0;}
+  .ed-regel{display:flex;gap:6px;align-items:center;margin-bottom:4px;}
+  .ed-regel .r-tekst{flex:1;min-width:80px;}
+  .ed-regel label{font-size:12px;color:var(--text-muted);white-space:nowrap;}
+  .ed-past{font-size:12px;color:var(--text-muted);}
+  .ed-chip{display:inline-block;background:var(--accent-light);color:var(--accent-dark);border-radius:10px;padding:1px 8px;margin:2px 3px 2px 0;font-size:12px;}
+  .ed-herkend{background:#f7f8f9;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12.5px;}
+  .ed-blok{border:1px solid var(--border);border-radius:8px;padding:6px 12px 10px;margin-bottom:8px;}
+  .ed-blok > .ed-knoppen{text-align:right;}
+  table.ed-tabel{width:100%;border-collapse:collapse;margin:6px 0;}
+  table.ed-tabel th{text-align:left;font-size:11.5px;color:var(--text-muted);font-weight:600;padding:2px 4px;}
+  table.ed-tabel td{padding:2px 4px;vertical-align:middle;}
+  table.ed-tabel input[type=text]{width:100%;box-sizing:border-box;min-width:60px;}
+  table.ed-tabel input[type=number]{width:90px;}
+  table.ed-tabel input[type=color]{width:28px;height:26px;padding:1px;border:1px solid var(--border);border-radius:5px;background:none;vertical-align:middle;margin-right:3px;}
+  #manifestVorm textarea{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px;}
+  #manifestVorm details{margin-top:16px;border-top:1px solid var(--border);padding-top:10px;}
+  #manifestVorm summary{cursor:pointer;font-weight:600;}
+  @media (max-width:760px){.ed-twee,.ed-veld{grid-template-columns:1fr;}.ed-lijst{position:static;}}
   .badge-rest{color:var(--text-muted);font-size:11px;}
   .relatie-knop{border:1px solid var(--border);background:#fff;border-radius:10px;padding:0 8px;font-size:11.5px;cursor:pointer;color:var(--accent-dark);}
   .relatie-knop:hover{background:var(--accent-light);}
@@ -1918,16 +1955,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </div>
 
 <div class="row-detail-overlay" id="manifestDialog">
-  <div class="row-detail-card dlg-wide" style="max-height:90vh;">
+  <div class="row-detail-card" style="max-width:1120px;height:90vh;max-height:90vh;">
     <div class="row-detail-header">
       <h3>Manifest</h3>
+      <span class="weergave-keuze" id="manifestTabs"></span>
       <button type="button" class="icon-btn" data-sluit="manifestDialog">&times;</button>
     </div>
     <div class="dlg-body">
-      <p class="dlg-hint" style="margin-top:0;">Het manifest beschrijft wat velden betekenen (kenmerken met regexps op kolomnaam en waarde), hoe ze getoond worden, welke bronnen geraadpleegd mogen worden en de instellingen per kolom. Leeg laten = neutrale viewer.</p>
-      <textarea class="manifest-tekst" id="manifestTekst" spellcheck="false"></textarea>
-      <div id="manifestMelding"></div>
+      <div id="manifestVorm"></div>
+      <input type="file" id="edBestandInput" accept=".js,.inc,.dat,.json,.txt" style="display:none;">
+      <textarea class="manifest-tekst" id="manifestTekst" spellcheck="false" placeholder="Leeg: neutrale viewer zonder manifest"></textarea>
     </div>
+    <div id="manifestMelding" style="padding:0 16px 8px;"></div>
     <div class="dlg-footer">
       <span class="links">
         <button type="button" class="small" id="btnManifestUitInstellingen" title="Vul het manifest aan met de huidige instellingen per kolom">Huidige instellingen erin zetten</button>
@@ -2046,7 +2085,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 8</span></h1>
+    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 9</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -2100,7 +2139,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <button type="button" class="menu-title">Manifest</button>
     <div class="menu-dropdown">
       <button type="button" class="menu-item" id="miManifestLaden" title="Een manifest (.inc, .dat of .json) laden">Manifest laden...</button>
-      <button type="button" class="menu-item" id="miManifestBewerken" title="Het actieve manifest bekijken en aanpassen">Manifest bekijken / bewerken...</button>
+      <button type="button" class="menu-item" id="miManifestBewerken" title="Kenmerken, kleuren, kolomregels, bronnen en databestanden aanpassen">Manifest bewerken...</button>
       <button type="button" class="menu-item" id="miManifestOpslaan" title="Schrijf een manifest weg met de kenmerken en je huidige instellingen per kolom, voor later gebruik">Manifest opslaan uit huidige instellingen</button>
       <button type="button" class="menu-item" id="miManifestViewer" title="Een lege viewer opslaan waar dit manifest in zit">Viewer met dit manifest opslaan...</button>
       <div class="menu-sep"></div>
@@ -2544,8 +2583,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   // Welk kenmerk past bij deze kolom? Eerst op kolomnaam, dan op waarde (aandeel passende waarden).
   const KENMERK_STEEKPROEF = 3000;
-  function zoekKenmerk(name, type, rows){
-    const lijst = Object.values(M.kenmerken);
+  function zoekKenmerk(name, type, rows, kenmerken){
+    const lijst = Object.values(kenmerken || M.kenmerken);
     if (!lijst.length) return null;
     const trimmed = String(name).trim();
     let waarden = null;
@@ -3338,7 +3377,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
 
   // Na de standaardinstelling per kolom: rij-groepering en kolomkeuzes uit het manifest.
-  function pasManifestStandaardenToe(){
+  function pasGroeperingToe(){
     if (!columns.some(c => fieldConfig[c.name] && fieldConfig[c.name].rowGroupLevel)){
       let niveau = 1;
       M.kolommen.groeperenOp.forEach(re => {
@@ -3346,6 +3385,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (col && niveau <= ROW_GROUP_MAX_LEVELS) fieldConfig[col.name].rowGroupLevel = niveau++;
       });
     }
+  }
+  function pasManifestStandaardenToe(){
+    pasGroeperingToe();
     pasVeldenToe();
     pasManifestWeergaveToe();
   }
@@ -3636,6 +3678,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return found;
   }
 
+  // Huisnummer met letter en toevoeging: 12A, 12 RD, 12A ZW, 12-2.
+  function plakToevoegingen(regel, waarden){
+    const gehad = new Set();
+    waarden.forEach(v => {
+      const t = v === null || v === undefined ? '' : String(v).trim();
+      if (!t || gehad.has(t.toUpperCase())) return;
+      gehad.add(t.toUpperCase());
+      const cijferVoor = /\d$/.test(regel);
+      if (/^[-/]/.test(t) || (cijferVoor && /^[a-z]$/i.test(t))) regel += t;
+      else regel += (/^\d/.test(t) ? '-' : ' ') + t;
+    });
+    return regel;
+  }
+
   // Voegt, indien straat+huisnummer of postcode+plaats gevonden worden, een samengestelde
   // adreskolom toe aan `columns` en vult de waarde per rij in `rawRows`.
   function applyAddressAggregation(){
@@ -3647,6 +3703,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (!hasStreetNr && !hasPostcodePlaats) return;
     if (columns.some(c => c.name === ADDRESS_FIELD_NAME)) return; // al aanwezig
 
+    // Huisletter en toevoeging staan vaak in aparte kolommen (A + RD): allebei meenemen, de letter eerst.
+    const toevoegKolommen = parts.toevoeging ? Object.keys(rawRows[0]).filter(n => adresDeel(n) === 'toevoeging') : [];
+    toevoegKolommen.sort((a, b) => /letter/i.test(b) - /letter/i.test(a));
+
     let filledCount = 0;
     rawRows.forEach(row => {
       const lineBits = [];
@@ -3655,10 +3715,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (line && parts.huisnummer){
           const hn = row[parts.huisnummer];
           if (hn !== null && hn !== undefined && hn !== '') line += ' ' + String(hn).trim();
-          if (parts.toevoeging){
-            const tv = row[parts.toevoeging];
-            if (tv !== null && tv !== undefined && tv !== '') line += String(tv).trim();
-          }
+          line = plakToevoegingen(line, toevoegKolommen.map(k => row[k]));
         }
         if (line) lineBits.push(line);
       }
@@ -4495,7 +4552,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         Object.keys(w).forEach(k => { if (Array.isArray(w[k]) ? w[k].some(isObject) : isObject(w[k])) bekijk(naam + '.' + k, w[k], diepte + 1); });
         if (uit.length > voor) return;
       }
-      uit.push({naam, label: def && def.naam ? def.naam + ' (' + naam + ')' : naam, aantal: inhoud.length, rijen: () => waardeNaarRijen(w, def, waarden)});
+      uit.push({naam, label: def && def.naam ? def.naam + ' (' + naam + ')' : naam, aantal: inhoud.length, ruw: w, rijen: () => waardeNaarRijen(w, def, waarden)});
     };
     waarden.forEach((w, naam) => bekijk(naam, w, 0));
     return uit.sort((a, b) => b.aantal - a.aantal);
@@ -8123,37 +8180,654 @@ svg.leaflet-image-layer.leaflet-interactive path {
     werkManifestStatusBij();
     if (rawRows.length) herdetecteer();
   });
-  document.getElementById('miManifestBewerken').addEventListener('click', () => {
-    manifestTekst.value = manifestBron ? JSON.stringify(manifestBron, null, 2) : '';
-    melding(manifestMelding, '');
-    openDialoog(manifestDialog);
-  });
+  document.getElementById('miManifestBewerken').addEventListener('click', () => openManifestEditor());
+  // Sluiten met wijzigingen: eerst vragen (capture, vóór de gewone sluitknop).
+  manifestDialog.addEventListener('click', e => {
+    if (e.target.closest('[data-sluit]') && isVuil() && !confirm('Sluiten zonder je wijzigingen toe te passen?')) e.stopPropagation();
+  }, true);
   document.getElementById('btnManifestUitInstellingen').addEventListener('click', () => {
-    let basis = null;
-    try { basis = parseManifestTekst(manifestTekst.value); } catch(err){ basis = manifestBron; }
-    manifestTekst.value = JSON.stringify(genereerManifest(basis), null, 2);
-    melding(manifestMelding, rawRows.length ? 'De instellingen per kolom staan nu onder "velden" en "weergave".' : 'Er is nog geen data geladen, dus er zijn geen kolominstellingen om toe te voegen.');
+    try { edNeemJsonOver(); } catch(err){ melding(manifestMelding, err.message, true); return; }
+    ed.m = genereerManifest(ed.m);
+    ed.leeg = false;
+    tekenEditor();
+    melding(manifestMelding, rawRows.length ? 'De instellingen per kolom staan nu in dit manifest.' : 'Er is nog geen data geladen, dus er zijn geen kolominstellingen om toe te voegen.');
   });
   document.getElementById('btnManifestDownload').addEventListener('click', () => {
-    let obj;
-    try { obj = parseManifestTekst(manifestTekst.value); }
-    catch(err){ melding(manifestMelding, err.message, true); return; }
-    downloadManifest(obj || NEUTRAAL_MANIFEST);
+    try { edNeemJsonOver(); } catch(err){ melding(manifestMelding, err.message, true); return; }
+    downloadManifest(ed.m);
   });
   document.getElementById('btnManifestToepassen').addEventListener('click', () => {
-    let obj;
-    try { obj = parseManifestTekst(manifestTekst.value); }
-    catch(err){ melding(manifestMelding, err.message, true); return; }
-    const fouten = gebruikManifest(obj);
+    try { edNeemJsonOver(); } catch(err){ melding(manifestMelding, err.message, true); return; }
+    if (ed.leeg && edTekst(ed.m) === ed.basis && !manifestBron){ sluitDialoog(manifestDialog); return; } // nog steeds neutraal
+    const bron = ed.leeg && edTekst(ed.m) === ed.basis ? null : JSON.parse(JSON.stringify(ed.m));
+    const zonderAdres = bron && (Array.isArray(bron.bronnen) ? bron.bronnen : []).find(b => !b || !b.url);
+    if (zonderAdres !== undefined && zonderAdres !== null){ melding(manifestMelding, 'Bron "' + (zonderAdres.naam || 'zonder naam') + '" heeft nog geen adres.', true); return; }
+    if (bron && !bron.naam) bron.naam = 'Mijn manifest';
+    // Zijn instellingen per kolom in het manifest zelf veranderd, dan gelden die; anders blijft staan wat er nu staat.
+    const deel = (m) => JSON.stringify([(m || {}).velden || {}, (m || {}).weergave || {}]);
+    const behoud = !!bron && rawRows.length > 0 && Object.keys(fieldConfig).length > 0 && deel(bron) === deel(manifestBron);
+    const fouten = behoud ? pasManifestToeMetBehoud(bron) : gebruikManifest(bron);
     if (fouten.length){ melding(manifestMelding, 'Fouten in het manifest:\n' + fouten.join('\n'), true); return; }
     viewerHeeftEigenManifest = false;
     werkManifestStatusBij();
     sluitDialoog(manifestDialog);
-    if (rawRows.length) herdetecteer();
+    if (!behoud && rawRows.length) herdetecteer();
   });
   document.getElementById('miManifestOpslaan').addEventListener('click', () => {
     downloadManifest(genereerManifest(manifestBron));
   });
+
+  // =====================================================================================
+  // ---------- Manifest-editor: formulieren bovenop de JSON ----------
+  // De formulieren werken op een kopie (ed.m). Wat ze niet kennen, blijft ongewijzigd in de JSON staan.
+  // =====================================================================================
+  const REGEL_SOORTEN = [
+    ['bevat', 'bevat'], ['precies', 'is precies'], ['woord', 'bevat het woord'], ['begin', 'begint met'],
+    ['beginwoord', 'begint met het woord'], ['eind', 'eindigt op'], ['regexp', 'past op regexp']
+  ];
+  const letterlijkPatroon = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Omgekeerd: de tekst waar een patroon letterlijk voor staat, of null als het echt een regexp is.
+  function patroonAlsTekst(src){
+    let uit = '';
+    for (let i = 0; i < src.length; i++){
+      const ch = src[i];
+      if (ch === '\\'){
+        const n = src[++i];
+        if (!n || /[A-Za-z0-9]/.test(n)) return null;
+        uit += n;
+      } else if (/[.*+?^${}()|[\]]/.test(ch)) return null;
+      else uit += ch;
+    }
+    return uit || null;
+  }
+  // Splitst een regexp op de | die niet binnen haakjes staat.
+  function splitsAlternatieven(src){
+    const uit = [];
+    let diep = 0, klasse = false, van = 0;
+    for (let i = 0; i < src.length; i++){
+      const ch = src[i];
+      if (ch === '\\') i++;
+      else if (klasse){ if (ch === ']') klasse = false; }
+      else if (ch === '[') klasse = true;
+      else if (ch === '(') diep++;
+      else if (ch === ')') diep--;
+      else if (ch === '|' && diep === 0){ uit.push(src.slice(van, i)); van = i + 1; }
+    }
+    uit.push(src.slice(van));
+    return uit;
+  }
+  function bronNaarRegel(src, h){
+    const vormen = [['precies', /^\^([\s\S]+)\$$/], ['beginwoord', /^\^([\s\S]+)\\b$/], ['woord', /^\\b([\s\S]+)\\b$/],
+      ['begin', /^\^([\s\S]+)$/], ['eind', /^([\s\S]+)\$$/], ['bevat', /^([\s\S]+)$/]];
+    for (const [soort, re] of vormen){
+      const m = re.exec(src);
+      const tekst = m ? patroonAlsTekst(m[1]) : null;
+      if (tekst !== null) return {soort, tekst, h};
+    }
+    return {soort: 'regexp', tekst: src, h};
+  }
+  // Regexp(s) uit het manifest als regels voor het formulier. heel: elk lijstdeel is één regel (niet splitsen).
+  function patroonNaarRegels(spec, heel){
+    const lijst = (Array.isArray(spec) ? spec : [spec]).filter(s => s !== null && s !== undefined && s !== '');
+    return lijst.flatMap(s => {
+      const src = typeof s === 'string' ? s : String(s.patroon || '');
+      const h = typeof s === 'object' && !!s.hoofdletters;
+      if (heel) return [bronNaarRegel(src, h)];
+      // ^(a|b|c)$ is hetzelfde als drie losse regels "is precies".
+      const m = /^\^\(([^()]*)\)\$$/.exec(src);
+      const delen = m && !m[1].startsWith('?') ? splitsAlternatieven(m[1]).map(d => '^' + d + '$') : splitsAlternatieven(src);
+      return delen.some(d => !d || d === '^$') ? [bronNaarRegel(src, h)] : delen.map(d => bronNaarRegel(d, h));
+    });
+  }
+  function regelNaarBron(r){
+    const t = r.soort === 'regexp' ? r.tekst : letterlijkPatroon(r.tekst.trim());
+    if (!t) return null;
+    const src = {bevat: t, precies: '^' + t + '$', woord: '\\b' + t + '\\b', begin: '^' + t, beginwoord: '^' + t + '\\b', eind: t + '$', regexp: t}[r.soort];
+    return r.h ? {patroon: src, hoofdletters: true} : src;
+  }
+  function regelsNaarPatroon(regels, altijdLijst){
+    const l = regels.map(regelNaarBron).filter(x => x !== null);
+    return !l.length ? undefined : (l.length === 1 && !altijdLijst ? l[0] : l);
+  }
+
+  const edBody = document.getElementById('manifestVorm');
+  const edTabs = document.getElementById('manifestTabs');
+  let ed = null; // {m, start, tab, kies: {tab: sleutel}, nieuw: Set, voorbeelden}
+  const edTekst = (m) => m ? JSON.stringify(m, null, 2) : '';
+  const isVuil = () => !!ed && (ed.tab === 'json' ? manifestTekst.value.trim() !== ed.start : edTekst(ed.m) !== ed.basis);
+
+  function openManifestEditor(tab){
+    const m = JSON.parse(JSON.stringify(manifestBron || NEUTRAAL_MANIFEST));
+    ed = {m, start: edTekst(manifestBron), basis: edTekst(m), leeg: !manifestBron, tab: tab || 'kenmerken', kies: {}, nieuw: new Set(), voorbeelden: {}, beoordeeld: null};
+    melding(manifestMelding, '');
+    tekenEditor();
+    openDialoog(manifestDialog);
+  }
+  // Pad in de kopie lezen of zetten; undefined haalt de sleutel weg.
+  const edHaal = (pad) => pad.reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), ed.m);
+  function edZet(pad, waarde){
+    let o = ed.m;
+    pad.slice(0, -1).forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; });
+    const k = pad[pad.length - 1];
+    if (Array.isArray(o)) while (o.length < k) o.push('');
+    if (waarde !== undefined) o[k] = waarde;
+    else if (Array.isArray(o)) o[k] = '';
+    else delete o[k];
+  }
+  const pAttr = (pad) => `data-p="${escapeAttr(JSON.stringify(pad))}"`;
+  const optiesHtml = (opties, gekozen) => opties.map(([w, l]) => `<option value="${escapeAttr(w)}"${String(gekozen ?? '') === String(w) ? ' selected' : ''}>${escapeHtml(l)}</option>`).join('');
+  const veld = (label, inhoud, hint) => `<div class="ed-veld"><span class="ed-label">${label}</span><div>${inhoud}${hint ? `<div class="dlg-hint">${hint}</div>` : ''}</div></div>`;
+  const inTekst = (pad, ph, extra) => `<input type="text" class="vol" ${pAttr(pad)} value="${escapeAttr(edHaal(pad) ?? '')}" placeholder="${escapeAttr(ph || '')}" ${extra || ''}>`;
+  const inGetal = (pad, ph, extra) => `<input type="number" step="any" ${pAttr(pad)} value="${escapeAttr(edHaal(pad) ?? '')}" placeholder="${escapeAttr(ph || '')}" ${extra || ''}>`;
+  const inKeuze = (pad, opties, extra) => `<select ${pAttr(pad)} ${extra || ''}>${optiesHtml(opties, edHaal(pad))}</select>`;
+  // aan: de waarde als er niets staat. Alleen een afwijking daarvan komt in het manifest.
+  const inVink = (pad, label, aan) => `<label class="ed-vink"><input type="checkbox" ${pAttr(pad)} data-standaard="${aan ? 1 : 0}" ${(edHaal(pad) ?? !!aan) ? 'checked' : ''}> ${label}</label>`;
+  const inDrie = (pad) => `<select ${pAttr(pad)} data-drie="1">${optiesHtml([['', 'automatisch'], ['true', 'ja'], ['false', 'nee']], edHaal(pad))}</select>`;
+  const doeKnop = (doe, arg, tekst, titel, extra) => `<button type="button" class="small" data-doe="${doe}" data-arg="${escapeAttr(JSON.stringify(arg))}" title="${escapeAttr(titel || '')}" ${extra || ''}>${tekst}</button>`;
+  const schuifKnoppen = (soort, pad, i, n) => doeKnop('schuif', [pad, i, -1], '&uarr;', 'Omhoog', i === 0 ? 'disabled' : '') + doeKnop('schuif', [pad, i, 1], '&darr;', 'Omlaag', i === n - 1 ? 'disabled' : '') + doeKnop('weg', [pad, i], '&times;', soort + ' verwijderen');
+
+  function regelHtml(r){
+    return `<div class="ed-regel"><select class="r-soort" aria-label="Hoe vergelijken">${optiesHtml(REGEL_SOORTEN, r.soort)}</select>
+      <input type="text" class="r-tekst" value="${escapeAttr(r.tekst)}" aria-label="Tekst" spellcheck="false">
+      <label title="Hoofdletters en kleine letters moeten kloppen"><input type="checkbox" class="r-h" ${r.h ? 'checked' : ''}>Aa</label>
+      <button type="button" class="small" data-doe="regelweg" title="Regel weghalen">&times;</button></div>`;
+  }
+  // Lijst regels voor een regexp in het manifest. kolommen: toon welke kolommen uit de lijst passen.
+  function regelsHtml(pad, opt){
+    const o = opt || {};
+    return `<div class="ed-regels" data-regels="${escapeAttr(JSON.stringify(pad))}" data-heel="${o.heel ? 1 : 0}" ${o.kolommen ? 'data-kolommen="1"' : ''}>
+      <div class="ed-regel-lijst">${patroonNaarRegels(edHaal(pad), o.heel).map(regelHtml).join('')}</div>
+      <button type="button" class="small" data-doe="regelbij">+ regel</button>${o.kolommen ? ' <span class="ed-past"></span>' : ''}</div>`;
+  }
+  const kolomNamen = () => columns.filter(c => !c.derivedAddress && !c.isRelatie).map(c => c.name);
+  const chips = (namen) => namen.map(n => `<span class="ed-chip">${escapeHtml(n)}</span>`).join('');
+
+  const ED_TABS = [['algemeen', 'Algemeen'], ['kenmerken', 'Kenmerken'], ['kolommen', 'Kolomregels'], ['bronnen', 'Bronnen'], ['databestanden', 'Databestanden'], ['json', 'JSON']];
+  function tekenEditor(){
+    edTabs.innerHTML = ED_TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${ed.tab === k ? 'active' : ''}">${l}</button>`).join('');
+    const json = ed.tab === 'json';
+    manifestTekst.style.display = json ? 'block' : 'none';
+    edBody.style.display = json ? 'none' : 'block';
+    if (json){ manifestTekst.value = ed.leeg && edTekst(ed.m) === ed.basis ? '' : edTekst(ed.m); return; }
+    edBody.innerHTML = ED_VORM[ed.tab]();
+    werkEditorVoorbeeldBij();
+  }
+  // Tekst uit het JSON-tabblad overnemen; gooit een fout als die niet te lezen is.
+  function edNeemJsonOver(){
+    if (ed.tab !== 'json') return;
+    const obj = parseManifestTekst(manifestTekst.value);
+    ed.leeg = !obj;
+    ed.m = obj || JSON.parse(JSON.stringify(NEUTRAAL_MANIFEST));
+    if (!obj) ed.basis = edTekst(ed.m);
+  }
+  edTabs.addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    try { edNeemJsonOver(); } catch(err){ melding(manifestMelding, err.message, true); return; }
+    melding(manifestMelding, '');
+    ed.tab = b.getAttribute('data-tab');
+    tekenEditor();
+  });
+
+  const lijstKant = (tab, items, knoppen) => `<div class="ed-lijst">${items.map(([k, l, n]) => `<button type="button" data-kiesitem="${escapeAttr(k)}" class="${ed.kies[tab] === k ? 'active' : ''}"><span>${escapeHtml(l)}</span>${n !== undefined ? `<small data-aantal="${escapeAttr(k)}">${n}</small>` : ''}</button>`).join('')}<div class="ed-lijst-knoppen">${knoppen}</div></div>`;
+  const kiesGeldig = (tab, sleutels) => { if (!sleutels.includes(ed.kies[tab])) ed.kies[tab] = sleutels[0]; return ed.kies[tab]; };
+  const KLEUREN = ['#1565C0', '#2E7D32', '#C62828', '#F9A825', '#6A1B9A', '#EF6C00', '#00838F', '#AD1457', '#5D4037', '#546E7A', '#9E9D24', '#283593'];
+  const kleurHex = (k, anders) => {
+    const s = String(k || '').trim();
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+    return /^#[0-9a-f]{3}$/i.test(s) ? '#' + s.slice(1).replace(/./g, '$&$&').toLowerCase() : anders;
+  };
+  function leesbareTekstkleur(hex){
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#1b1f24' : '#ffffff';
+  }
+
+  const ED_VORM = {
+    algemeen: () => veld('Naam', inTekst(['naam'], 'bv. VvE-data Haarlem')) +
+      veld('Omschrijving', `<textarea class="vol" rows="4" ${pAttr(['omschrijving'])}>${escapeHtml(ed.m.omschrijving || '')}</textarea>`) +
+      `<p class="dlg-hint">Instellingen per kolom, links met voorvoegsel, berekende kolommen, weergaven en koppelingen stel je in de viewer zelf in. Met "Huidige instellingen erin zetten" komen ze in dit manifest.</p>`,
+
+    kenmerken: () => {
+      const km = ed.m.kenmerken = ed.m.kenmerken || {};
+      const keys = Object.keys(km);
+      const key = kiesGeldig('kenmerken', keys);
+      const links = lijstKant('kenmerken', keys.map(k => [k, km[k].label || k, '']), doeKnop('kenmerkbij', [], '+ kenmerk'));
+      if (!key) return `<div class="ed-twee">${links}<div class="dlg-hint">Een kenmerk zegt wat een kolom betekent, bijvoorbeeld energielabel of bouwjaar, en hoe de viewer die toont.</div></div>`;
+      const p = ['kenmerken', key], k = km[key], w = k.weergave || {};
+      const i = keys.indexOf(key);
+      const badges = Array.isArray(w.badges) ? w.badges : [], klassen = Array.isArray(k.klassen) ? k.klassen : [];
+      const badgeRij = (b, n) => {
+        const bp = [...p, 'weergave', 'badges', n];
+        const spec = patroonNaarRegels(b.patroon, true);
+        const r = b.waarde !== undefined && b.waarde !== null || !spec.length ? {soort: 'is', tekst: b.waarde ?? '', h: false}
+          : (spec.length === 1 ? spec[0] : {soort: 'regexp', tekst: spec.map(x => { const s = regelNaarBron(x); return s && s.patroon || s; }).join('|'), h: false});
+        return `<tr data-badge="${n}" data-h="${r.h ? 1 : 0}"><td><select class="b-soort">${optiesHtml([['is', 'is'], ...REGEL_SOORTEN.filter(s => s[0] !== 'precies' || r.soort === 'precies')], r.soort)}</select></td>
+          <td><input type="text" class="b-tekst" value="${escapeAttr(r.tekst)}" aria-label="Waarde" spellcheck="false"></td>
+          <td>${inTekst([...bp, 'tekst'], 'de waarde zelf')}</td>
+          <td class="ed-kleur"><input type="color" ${pAttr([...bp, 'achtergrond'])} data-contrast="1" value="${kleurHex(b.achtergrond, '#888888')}" title="Achtergrond"><input type="color" ${pAttr([...bp, 'tekstkleur'])} value="${kleurHex(b.tekstkleur, '#ffffff')}" title="Tekstkleur"></td>
+          <td>${inTekst([...bp, 'omschrijving'], 'uitleg bij aanwijzen')}</td><td class="b-voorbeeld"></td>
+          <td class="ed-knoppen">${schuifKnoppen('Label', [...p, 'weergave', 'badges'], n, badges.length)}</td></tr>`;
+      };
+      const weergaveDeel = w.soort === 'badge' ? `<table class="ed-tabel"><thead><tr><th colspan="2">Waarde</th><th>Tekst</th><th>Kleur</th><th>Uitleg</th><th>Zo ziet het eruit</th><th></th></tr></thead><tbody>${badges.map(badgeRij).join('')}</tbody></table>
+          ${doeKnop('badgebij', p, '+ label')} ${doeKnop('badgesuitdata', p, 'Waarden uit de lijst toevoegen', 'Voegt de waarden toe die in de herkende kolommen staan en nog geen label hebben', rawRows.length ? '' : 'disabled')}
+          <div class="dlg-hint">Het eerste label dat past, telt.</div>`
+        : w.soort === 'link' ? veld('Adres', inTekst([...p, 'weergave', 'url'], 'https://voorbeeld.nl/zoek?id={waarde}'), 'De waarde komt op de plek van {waarde}.' + ((w.toevoegingen || []).length ? ' Dit kenmerk heeft ook toevoegingen die van een andere kolom afhangen; die staan op het tabblad JSON.' : ''))
+        : w.soort === 'valuta' ? veld('Valuta', inTekst([...p, 'weergave', 'valuta'], 'EUR'))
+        : w.soort === 'eenheid' ? veld('Eenheid', inTekst([...p, 'weergave', 'eenheid'], 'bv. m²')) : '';
+      return `<div class="ed-twee">${links}<div class="ed-detail">
+        <div class="ed-kop"><input type="text" class="ed-naam" ${pAttr([...p, 'label'])} data-kenmerknaam="1" value="${escapeAttr(k.label || '')}" placeholder="Naam van het kenmerk" aria-label="Naam van het kenmerk"><span class="ed-knoppen">${schuifKnoppen('Kenmerk', ['kenmerken'], i, keys.length)}</span></div>
+        <div class="dlg-hint">In formules: {${escapeHtml(key)}}. Past een kolom bij meer kenmerken, dan telt het bovenste.</div>
+        <div id="edHerkend"></div>
+        <h4>Herkennen</h4>
+        ${veld('Kolomnaam', regelsHtml([...p, 'kolomnaam']), 'Eén regel die past is genoeg.')}
+        ${veld('Of aan de waarden', regelsHtml([...p, 'waarde']) + `<div>minstens <input type="number" min="1" max="100" data-procent="${escapeAttr(JSON.stringify([...p, 'minAandeel']))}" value="${Math.round((k.minAandeel ?? 0.7) * 100)}" style="width:60px;"> % van de waarden moet passen</div>`)}
+        ${veld('Behalve als de kolom', regelsHtml([...p, 'nietKolomnaam']))}
+        <h4>Tonen</h4>
+        ${veld('Weergave', inKeuze([...p, 'weergave', 'soort'], [['', 'gewone tekst'], ['badge', 'gekleurd label'], ['link', 'link'], ['valuta', 'bedrag'], ['eenheid', 'getal met eenheid']], 'data-her="1"'))}
+        ${weergaveDeel}
+        <h4>Filteren in klassen</h4>
+        ${klassen.length ? `<table class="ed-tabel"><thead><tr><th>Klasse</th><th>Van</th><th>Tot en met</th><th>Uitleg</th><th></th></tr></thead><tbody>${klassen.map((kl, n) => { const kp = [...p, 'klassen', n];
+          return `<tr><td>${inTekst([...kp, 'label'], 'bv. Voor 1945')}</td><td>${inGetal([...kp, 'min'], 'geen')}</td><td>${inGetal([...kp, 'max'], 'geen')}</td><td>${inTekst([...kp, 'omschrijving'])}</td><td class="ed-knoppen">${schuifKnoppen('Klasse', [...p, 'klassen'], n, klassen.length)}</td></tr>`; }).join('')}</tbody></table>` : ''}
+        ${doeKnop('klassebij', p, '+ klasse')}
+        <details ${ed.meer ? 'open' : ''} data-meer="1"><summary>Meer instellingen</summary>
+          ${veld('Alleen bij type', inKeuze([...p, 'type'], [['', 'alle'], ['tekst', 'tekst'], ['getal', 'getal'], ['datum', 'datum']]))}
+          ${veld('Minstens één waarde', regelsHtml([...p, 'waardeVereist']), 'Extra eis bij herkennen aan de waarden: minstens één waarde moet hierop passen.')}
+          ${veld('Soort filter', inKeuze([...p, 'facet'], [['', 'automatisch'], ['klassen', 'klassen'], ['values', 'losse waarden'], ['multi', 'meer waarden, met komma\'s'], ['range', 'bereik (van/tot)'], ['presence', 'leeg of ingevuld']]))}
+          ${veld('Groep', inKeuze([...p, 'categorie'], [['', 'op kolomnaam'], ...(ed.m.categorieen || []).map(c => [c.sleutel, c.label || c.sleutel])]))}
+          ${veld('In de tabel', inDrie([...p, 'zichtbaar']))}${veld('In het filterpaneel', inDrie([...p, 'filter']))}${veld('Doorzoekbaar', inDrie([...p, 'doorzoekbaar']))}
+          ${veld('Waarden splitsen op', inTekst([...p, 'splitsen'], 'regexp, bv. [,;]'))}
+          ${veld('Aanvullen met nullen tot', inGetal([...p, 'getalAanvullen'], 'niet'), 'Aantal cijfers, voor nummers waarvan Excel de voorloopnul weghaalt.')}
+          ${inVink([...p, 'sleutel'], 'Is een sleutel (nummer of ID, niet doorzoeken als tekst)')}
+          <label class="ed-vink"><input type="checkbox" data-vast="${escapeAttr(JSON.stringify([[...p, 'volgorde'], 'badges']))}" ${k.volgorde === 'badges' ? 'checked' : ''}> Filter in de volgorde van de labels</label>
+          <label class="ed-vink"><input type="checkbox" data-vast="${escapeAttr(JSON.stringify([[...p, 'groepswaarde'], 'gemiddelde']))}" ${k.groepswaarde === 'gemiddelde' ? 'checked' : ''}> In een groep het gemiddelde label tonen</label>
+        </details></div></div>`;
+    },
+
+    kolommen: () => {
+      const cats = ed.m.categorieen = Array.isArray(ed.m.categorieen) ? ed.m.categorieen : [];
+      const kol = ed.m.kolommen || {};
+      if (kol.groeperenOp && !Array.isArray(kol.groeperenOp)) kol.groeperenOp = [kol.groeperenOp];
+      const knop = Array.isArray(kol.knopTekst) ? kol.knopTekst : [], hier = Array.isArray(ed.m.hierarchieen) ? ed.m.hierarchieen : [];
+      const r = (sl, heel) => regelsHtml(['kolommen', sl], {kolommen: true, heel});
+      const lijstVeld = (pad, ph) => `<input type="text" class="vol" data-csv="${escapeAttr(JSON.stringify(pad))}" value="${escapeAttr((edHaal(pad) || []).join(', '))}" placeholder="${escapeAttr(ph)}">`;
+      return `<h4>Standaardinstellingen op kolomnaam</h4>
+        ${veld('Verbergen', r('verbergen'))}${veld('Toch niet verbergen', r('nietVerbergen'))}${veld('Wel als filter', r('welFilter'))}${veld('Niet als filter', r('geenFilter'))}
+        ${veld('Zoekveld', r('zoekveld'), 'Kolom met zoektekst: wel doorzoeken, niet tonen.')}
+        ${veld('Rijen groeperen op', r('groeperenOp', true), 'Elke regel is een niveau, van boven naar beneden.')}
+        ${veld('Titel van een rij', r('titel', true), 'De eerste regel die past, geeft de titel in de rijdetails en op de kaart.')}
+        ${veld('Koppelsleutels', regelsHtml(['sleutels', 'kolomnaam'], {kolommen: true}), 'Kolommen die de viewer bij het koppelen als eerste voorstelt.')}
+        <h4>Tekst op linkknoppen</h4>
+        ${knop.map((x, i) => `<div class="ed-blok">${veld('Kolom', regelsHtml(['kolommen', 'knopTekst', i, 'kolomnaam'], {kolommen: true}))}${veld('Tekst', inTekst(['kolommen', 'knopTekst', i, 'tekst'], 'Openen'))}<div class="ed-knoppen">${schuifKnoppen('Knoptekst', ['kolommen', 'knopTekst'], i, knop.length)}</div></div>`).join('')}
+        ${doeKnop('rijbij', [['kolommen', 'knopTekst'], {tekst: 'Openen'}], '+ knoptekst')}
+        <h4>Groepen op het configuratiescherm en in het filterpaneel</h4>
+        ${cats.map((c, i) => `<div class="ed-blok">${veld('Naam', inTekst(['categorieen', i, 'label']))}${veld('Kolomnaam', regelsHtml(['categorieen', i, 'kolomnaam'], {kolommen: true}))}
+          ${inVink(['categorieen', i, 'ingeklapt'], 'Ingeklapt')} ${inVink(['categorieen', i, 'verborgen'], 'Kolommen standaard niet in de tabel')}<div class="ed-knoppen">${schuifKnoppen('Groep', ['categorieen'], i, cats.length)}</div></div>`).join('')}
+        ${doeKnop('groepbij', [], '+ groep')}
+        <h4>Adres samenstellen</h4>
+        <label class="ed-vink"><input type="checkbox" data-adres="1" ${ed.m.adres ? 'checked' : ''}> Losse adreskolommen samenvoegen tot één kolom</label>
+        ${ed.m.adres ? veld('Naam van de kolom', inTekst(['adres', 'naam'], 'Adres (samengesteld)')) + ['straat', 'huisnummer', 'toevoeging', 'postcode', 'plaats'].map(d => veld(d[0].toUpperCase() + d.slice(1), regelsHtml(['adres', d], {kolommen: true}))).join('') + inVink(['adres', 'losseVeldenVerbergen'], 'De losse kolommen verbergen', true) : ''}
+        <h4>Filters die van elkaar afhangen</h4>
+        ${hier.map((h, i) => `<div class="ed-blok">${veld('Naam', inTekst(['hierarchieen', i, 'naam'], 'bv. Gebied'))}${veld('Kolommen, van groot naar klein', lijstVeld(['hierarchieen', i, 'niveaus'], 'stadsdeel, wijk, buurt'))}${veld('Mag eindigen op', lijstVeld(['hierarchieen', i, 'achtervoegsels'], 'naam, omschrijving'))}<div class="ed-knoppen">${schuifKnoppen('Reeks', ['hierarchieen'], i, hier.length)}</div></div>`).join('')}
+        ${doeKnop('rijbij', [['hierarchieen'], {naam: '', niveaus: []}], '+ reeks')}`;
+    },
+
+    bronnen: () => {
+      const l = ed.m.bronnen = Array.isArray(ed.m.bronnen) ? ed.m.bronnen : [];
+      const keys = l.map((b, i) => String(i));
+      const key = kiesGeldig('bronnen', keys);
+      const b = key !== undefined ? l[key] : null, p = ['bronnen', Number(key)];
+      return `<div class="ed-twee">${lijstKant('bronnen', keys.map(i => [i, l[i].naam || l[i].url || 'Nieuwe bron']), doeKnop('bronbij', [], '+ bron'))}<div class="ed-detail">
+        ${b ? `<div class="ed-kop"><input type="text" class="ed-naam" ${pAttr([...p, 'naam'])} data-lijstnaam="1" value="${escapeAttr(b.naam || '')}" placeholder="Naam van de bron" aria-label="Naam van de bron"><span class="ed-knoppen">${schuifKnoppen('Bron', ['bronnen'], Number(key), l.length)}</span></div>
+          ${veld('Soort', inKeuze([...p, 'soort'], [['wfs', 'WFS-server'], ['bag', 'BAG']]))}
+          ${veld('Adres', inTekst([...p, 'url'], 'https://.../wfs'))}
+          ${veld('Laag', inTekst([...p, 'laag'], 'leeg: kies de laag bij het koppelen'))}
+          ${veld('Sleutelveld', inTekst([...p, 'sleutel'], 'veld in de bron waarop gekoppeld wordt'))}
+          ${veld('Omschrijving', inTekst([...p, 'omschrijving']))}
+          ${veld('API-sleutel', `<input type="password" class="vol" autocomplete="new-password" ${pAttr([...p, 'apiSleutel'])} value="${escapeAttr(b.apiSleutel || '')}" placeholder="niet nodig">`, 'Staat leesbaar in het manifest. Versleutel het manifest als je het in een HTML-bestand deelt.')}
+          ${veld('Sleutel meesturen', inKeuze([...p, 'apiSleutelIn'], [['', 'in het adres'], ['header', 'als header']]))}
+          ${veld('Naam van de parameter', inTekst([...p, 'apiSleutelNaam'], 'apikey, of X-Api-Key bij een header'))}` : '<div class="dlg-hint">Bronnen zijn de servers waaruit je gegevens kunt koppelen.</div>'}
+        <h4>Toegang</h4>
+        ${inVink(['bronnenBeperken'], 'Alleen deze bronnen en onderstaande servers toestaan')}
+        ${veld('Extra servers', `<textarea class="vol" rows="3" data-regellijst="${escapeAttr(JSON.stringify(['toegestaneHosts']))}" placeholder="één per regel, bv. data.haarlem.nl">${escapeHtml((ed.m.toegestaneHosts || []).join('\n'))}</textarea>`)}
+        </div></div>`;
+    },
+
+    databestanden: () => {
+      const d = ed.m.databestanden = isObject(ed.m.databestanden) ? ed.m.databestanden : {};
+      const keys = Object.keys(d);
+      const key = kiesGeldig('databestanden', keys);
+      const links = lijstKant('databestanden', keys.map(k => [k, d[k].naam || k]), doeKnop('bestandlezen', [], 'Uit een bestand lezen...', 'Kies een .js-, .inc- of .json-bestand; de tabellen en veldnamen worden ingevuld') + doeKnop('databestandbij', [], '+ leeg'));
+      if (!key) return `<div class="ed-twee">${links}<div class="dlg-hint">Geef hier afgekorte velden uit een JavaScript-bestand een leesbare naam. Kies "Uit een bestand lezen" om te beginnen.</div></div>`;
+      const p = ['databestanden', key], def = d[key], vb = ed.voorbeelden[key] || {velden: {}};
+      const lijst = Array.isArray(def.velden) || (!def.velden && vb.lijst);
+      const codesPerVeld = isObject(def.codes);
+      const namen = [...new Set([...Object.keys(def.velden || {}), ...Object.keys(vb.velden), ...(codesPerVeld ? Object.keys(def.codes) : [])])];
+      const kort = (v) => { const s = v === undefined ? '' : (isEnkel(v) ? rekenTekst(v) : JSON.stringify(v)); return s.length > 30 ? s.slice(0, 29) + '…' : s; };
+      const uitleg = (v) => v === undefined || v === null || v === '' ? '' : 'Voorbeeld: ' + escapeHtml(kort(v));
+      return `<div class="ed-twee">${links}<div class="ed-detail">
+        <div class="ed-kop"><input type="text" class="ed-naam" ${pAttr([...p, 'naam'])} data-lijstnaam="1" value="${escapeAttr(def.naam || '')}" placeholder="Leesbare naam" aria-label="Leesbare naam"><span class="ed-knoppen">${schuifKnoppen('Databestand', ['databestanden'], keys.indexOf(key), keys.length)}</span></div>
+        ${veld('Variabele in het bestand', `<input type="text" class="vol" data-hernoem="databestanden" value="${escapeAttr(key)}" spellcheck="false">`, 'De naam na const, bv. WOZ_DATA.')}
+        ${veld('Kolomnaam voor de sleutel', inTekst([...p, 'sleutel'], 'sleutel'), uitleg(vb.sleutel) || 'Voor bestanden met een sleutel per rij.')}
+        ${veld('Kolomnaam voor losse waarden', inTekst([...p, 'waarde'], 'waarde'), uitleg(vb.waarde) || 'Als er per sleutel maar één waarde staat.')}
+        ${codesPerVeld ? '' : veld('Codes', inTekst([...p, 'codes'], 'geen'), 'Variabele met de teksten bij nummers, voor alle velden. Laat leeg om het per veld in te vullen.')}
+        <h4>Velden</h4>
+        ${namen.length ? `<table class="ed-tabel"><thead><tr><th>In het bestand</th><th>Voorbeeld</th><th>Naam in de viewer</th>${typeof def.codes === 'string' && def.codes ? '' : '<th>Codes uit variabele</th>'}</tr></thead><tbody>${namen.map(n => `<tr><td>${lijst && /^\d+$/.test(n) ? 'plek ' + (Number(n) + 1) : escapeHtml(n)}</td><td class="badge-rest">${escapeHtml(kort(vb.velden[n]))}</td>
+          <td>${inTekst([...p, 'velden', lijst ? Number(n) : n], lijst ? 'veld ' + (Number(n) + 1) : n)}</td>${typeof def.codes === 'string' && def.codes ? '' : `<td>${isObject((def.codes || {})[n]) || Array.isArray((def.codes || {})[n]) ? '<span class="badge-rest">vaste lijst, zie JSON</span>' : inTekst([...p, 'codes', n], 'geen')}</td>`}</tr>`).join('')}</tbody></table>` : '<div class="dlg-hint">Nog geen velden. Lees het bestand in, of voeg een veld toe.</div>'}
+        ${lijst ? doeKnop('plekbij', p, '+ veld') : `<input type="text" id="edNieuwVeld" placeholder="naam in het bestand" spellcheck="false"> ${doeKnop('veldbij', p, '+ veld')}`}
+        </div></div>`;
+    }
+  };
+  // Een lijst met veldnamen (rijen als [3, 1, 0]) moet een lijst blijven, ook als hij nog leeg is.
+  function edZorgVoorLijst(pad){
+    if (pad[0] === 'databestanden' && pad[2] === 'velden' && typeof pad[3] === 'number' && !Array.isArray(edHaal(pad.slice(0, 3)))) edZet(pad.slice(0, 3), []);
+  }
+
+  // Welk kenmerk krijgt elke kolom met deze kenmerken?
+  function herkenKolommen(kenmerken){
+    const uit = {};
+    columns.forEach(c => { if (!c.derivedAddress && !c.isRelatie && c.nonNull > 0) uit[c.name] = zoekKenmerk(c.name, c.type, rawRows, kenmerken); });
+    return uit;
+  }
+  let edKlok = null;
+  function planEditorVoorbeeld(){ clearTimeout(edKlok); edKlok = setTimeout(werkEditorVoorbeeldBij, 250); }
+  function werkEditorVoorbeeldBij(){
+    if (!ed || ed.tab === 'json') return;
+    const c = compileManifest(ed.m);
+    // Alleen eigen foutmeldingen weghalen, geen melding van een knop.
+    if (c.fouten.length || ed.foutGetoond) melding(manifestMelding, c.fouten.join('\n'), true);
+    ed.foutGetoond = c.fouten.length > 0;
+    edBody.querySelectorAll('[data-kolommen]').forEach(el => {
+      let re = null;
+      try { re = maakRegex(edHaal(JSON.parse(el.getAttribute('data-regels')))); } catch(err){ /* staat al in de melding */ }
+      const past = re ? kolomNamen().filter(n => re.test(n.trim())) : [];
+      el.querySelector('.ed-past').innerHTML = !re || !columns.length ? '' : (past.length ? 'past op ' + chips(past) : 'past op geen kolom in deze lijst');
+    });
+    if (ed.tab !== 'kenmerken') return;
+    const herkend = columns.length ? herkenKolommen(c.kenmerken) : {};
+    edBody.querySelectorAll('[data-aantal]').forEach(el => {
+      const n = Object.values(herkend).filter(k => k === el.getAttribute('data-aantal')).length;
+      el.textContent = n || '';
+      el.title = n ? n + ' kolommen in deze lijst' : '';
+    });
+    const key = ed.kies.kenmerken, k = c.kenmerken[key], el = edBody.querySelector('#edHerkend');
+    if (!k || !el) return;
+    const van = Object.keys(herkend).filter(n => herkend[n] === key);
+    const elders = k.naam ? Object.keys(herkend).filter(n => herkend[n] !== key && k.naam.test(n.trim()) && !(k.nietNaam && k.nietNaam.test(n.trim()))) : [];
+    el.className = 'ed-herkend';
+    el.innerHTML = !columns.length ? 'Open een lijst om te zien welke kolommen passen.'
+      : (van.length ? 'Herkend: ' + chips(van) : 'Geen kolom in deze lijst past.')
+        + elders.map(n => `<div class="dlg-hint">${escapeHtml(n)} past ook, maar ${herkend[n] ? 'hoort al bij ' + escapeHtml(c.kenmerken[herkend[n]].label) + '. ' + doeKnop('voorrang', [key, herkend[n]], 'Voorrang geven', 'Zet dit kenmerk boven het andere') : 'heeft een ander type.'}</div>`).join('');
+    ed.herkend = van;
+    edBody.querySelectorAll('tr[data-badge]').forEach(tr => {
+      const b = k.badges[parseInt(tr.getAttribute('data-badge'), 10)];
+      if (b) tr.querySelector('.b-voorbeeld').innerHTML = badgeHtml(b, tr.querySelector('.b-tekst').value || 'tekst');
+    });
+  }
+
+  const slugVoor = (tekst, bestaand) => {
+    const w = String(tekst || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ');
+    let s = w.map((x, i) => i ? x[0].toUpperCase() + x.slice(1) : x.toLowerCase()).join('') || 'kenmerk';
+    if (/^\d/.test(s)) s = 'k' + s;
+    let uit = s, n = 2;
+    while (bestaand.includes(uit)) uit = s + (n++);
+    return uit;
+  };
+  // Sleutel van een object hernoemen met behoud van de volgorde.
+  function hernoemSleutel(obj, oud, nieuw){
+    const uit = {};
+    Object.keys(obj).forEach(k => { uit[k === oud ? nieuw : k] = obj[k]; });
+    return uit;
+  }
+
+  edBody.addEventListener('input', e => {
+    const el = e.target;
+    const regels = el.closest('[data-regels]');
+    const lees = (a) => JSON.parse(el.getAttribute(a));
+    if (regels){ edLeesRegels(regels); planEditorVoorbeeld(); return; }
+    const rij = el.closest('tr[data-badge]');
+    if (rij && el.matches('.b-soort, .b-tekst')){
+      const b = edHaal(['kenmerken', ed.kies.kenmerken, 'weergave', 'badges', parseInt(rij.getAttribute('data-badge'), 10)]);
+      const soort = rij.querySelector('.b-soort').value, tekst = rij.querySelector('.b-tekst').value;
+      delete b.waarde; delete b.patroon;
+      if (soort === 'is') b.waarde = tekst.trim();
+      else { const s = regelNaarBron({soort, tekst, h: rij.getAttribute('data-h') === '1'}); if (s) b.patroon = s; }
+    } else if (el.hasAttribute('data-procent')){
+      const n = parseFloat(el.value);
+      edZet(lees('data-procent'), Number.isFinite(n) ? Math.max(1, Math.min(100, n)) / 100 : undefined);
+    } else if (el.hasAttribute('data-csv')) edZet(lees('data-csv'), el.value.split(',').map(x => x.trim()).filter(Boolean));
+    else if (el.hasAttribute('data-regellijst')) edZet(lees('data-regellijst'), el.value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean));
+    else if (el.hasAttribute('data-vast')){ const [pad, w] = lees('data-vast'); edZet(pad, el.checked ? w : undefined); }
+    else if (el.hasAttribute('data-p')){
+      const pad = lees('data-p');
+      let w;
+      if (el.type === 'checkbox') w = el.checked === (el.getAttribute('data-standaard') === '1') ? undefined : el.checked;
+      else if (el.type === 'number') w = el.value === '' || !Number.isFinite(parseFloat(el.value)) ? undefined : parseFloat(el.value);
+      else if (el.hasAttribute('data-drie')) w = el.value === '' ? undefined : el.value === 'true';
+      else w = el.value === '' ? undefined : el.value;
+      edZorgVoorLijst(pad);
+      edZet(pad, w);
+      if (pad[2] === 'codes' && pad.length === 4 && !Object.keys(edHaal(pad.slice(0, 3))).length) edZet(pad.slice(0, 3), undefined);
+      if (el.hasAttribute('data-contrast')){
+        const fg = leesbareTekstkleur(el.value);
+        edZet([...pad.slice(0, -1), 'tekstkleur'], fg);
+        el.nextElementSibling.value = fg;
+      }
+      if (el.hasAttribute('data-kenmerknaam') || el.hasAttribute('data-lijstnaam')){
+        const sp = edBody.querySelector('.ed-lijst button.active span');
+        if (sp) sp.textContent = el.value || ed.kies[ed.tab];
+      }
+    } else return;
+    planEditorVoorbeeld();
+  });
+  edBody.addEventListener('change', e => {
+    const el = e.target;
+    if (el.hasAttribute('data-her')) tekenEditor();
+    else if (el.hasAttribute('data-kenmerknaam') && ed.nieuw.has(ed.kies.kenmerken) && el.value.trim()){
+      // Een nieuw kenmerk krijgt zijn sleutel van de naam; bestaande sleutels blijven staan (formules gebruiken ze).
+      const oud = ed.kies.kenmerken, nieuw = slugVoor(el.value, Object.keys(ed.m.kenmerken).filter(k => k !== oud));
+      if (nieuw === oud) return;
+      ed.m.kenmerken = hernoemSleutel(ed.m.kenmerken, oud, nieuw);
+      ed.nieuw.delete(oud); ed.nieuw.add(nieuw);
+      ed.kies.kenmerken = nieuw;
+      setTimeout(tekenEditor); // na de klik of tab die dit veld verliet
+    } else if (el.hasAttribute('data-hernoem')){
+      const oud = ed.kies.databestanden, nieuw = el.value.trim();
+      if (!nieuw || nieuw === oud) { el.value = oud; return; }
+      if (ed.m.databestanden[nieuw]){ alert('"' + nieuw + '" staat al in de lijst.'); el.value = oud; return; }
+      ed.m.databestanden = hernoemSleutel(ed.m.databestanden, oud, nieuw);
+      ed.voorbeelden[nieuw] = ed.voorbeelden[oud];
+      ed.kies.databestanden = nieuw;
+      setTimeout(tekenEditor);
+    } else if (el.hasAttribute('data-adres')){
+      if (el.checked) ed.m.adres = ed.oudAdres || {naam: 'Adres (samengesteld)', straat: '^straat(naam)?$', huisnummer: '^(huisnummer|huisnr|nr)$', toevoeging: '^(toevoeging|huisletter|huisnummertoevoeging)$', postcode: '^postcode$', plaats: '^(plaats|woonplaats)$'};
+      else { ed.oudAdres = ed.m.adres; ed.m.adres = null; }
+      tekenEditor();
+    }
+  });
+  edBody.addEventListener('toggle', e => { if (e.target.matches('[data-meer]')) ed.meer = e.target.open; }, true);
+  function edLeesRegels(el){
+    const regels = [...el.querySelectorAll('.ed-regel')].map(r => ({soort: r.querySelector('.r-soort').value, tekst: r.querySelector('.r-tekst').value, h: r.querySelector('.r-h').checked}));
+    edZet(JSON.parse(el.getAttribute('data-regels')), regelsNaarPatroon(regels, el.getAttribute('data-heel') === '1'));
+  }
+
+  const ED_DOE = {
+    regelbij: (arg, knop) => {
+      const lijst = knop.closest('[data-regels]').querySelector('.ed-regel-lijst');
+      lijst.insertAdjacentHTML('beforeend', regelHtml({soort: 'bevat', tekst: '', h: false}));
+      lijst.lastElementChild.querySelector('.r-tekst').focus();
+      return false;
+    },
+    regelweg: (arg, knop) => {
+      const el = knop.closest('[data-regels]');
+      knop.closest('.ed-regel').remove();
+      edLeesRegels(el);
+      planEditorVoorbeeld();
+      return false;
+    },
+    // Werkt op een lijst, en op een object waarvan de volgorde telt (kenmerken, databestanden).
+    schuif: ([pad, i, stap]) => {
+      const o = edHaal(pad);
+      const l = Array.isArray(o) ? o : Object.entries(o);
+      l.splice(i + stap, 0, l.splice(i, 1)[0]);
+      if (!Array.isArray(o)) edZet(pad, Object.fromEntries(l));
+      if (pad[0] === 'bronnen') ed.kies.bronnen = String(i + stap);
+    },
+    weg: ([pad, i]) => {
+      const o = edHaal(pad);
+      if (Array.isArray(o)){ o.splice(i, 1); return; }
+      const k = Object.keys(o)[i];
+      const formules = pad[0] === 'kenmerken' ? (ed.m.berekend || []).filter(b => String(b.formule).includes('{' + k + '}')).map(b => b.naam) : [];
+      if (!confirm('"' + (o[k].label || o[k].naam || k) + '" verwijderen?' + (formules.length ? '\n\nDeze berekende kolommen gebruiken het en werken dan niet meer: ' + formules.join(', ') : ''))) return false;
+      delete o[k];
+    },
+    voorrang: ([key, boven]) => {
+      const l = Object.entries(ed.m.kenmerken);
+      const [zelf] = l.splice(l.findIndex(x => x[0] === key), 1);
+      l.splice(l.findIndex(x => x[0] === boven), 0, zelf);
+      ed.m.kenmerken = Object.fromEntries(l);
+    },
+    rijbij: ([pad, waarde]) => { if (!Array.isArray(edHaal(pad))) edZet(pad, []); edHaal(pad).push(JSON.parse(JSON.stringify(waarde))); },
+    kenmerkbij: () => {
+      const k = slugVoor('nieuw kenmerk', Object.keys(ed.m.kenmerken));
+      ed.m.kenmerken[k] = {label: ''};
+      ed.nieuw.add(k);
+      ed.kies.kenmerken = k;
+      setTimeout(() => { const n = edBody.querySelector('.ed-naam'); if (n) n.focus(); });
+    },
+    groepbij: () => {
+      let n = ed.m.categorieen.length + 1;
+      while (ed.m.categorieen.some(c => c.sleutel === 'groep' + n)) n++;
+      ed.m.categorieen.push({sleutel: 'groep' + n, label: 'Nieuwe groep'});
+    },
+    badgebij: (p) => {
+      const w = ed.m.kenmerken[p[1]].weergave;
+      if (!Array.isArray(w.badges)) w.badges = [];
+      const bg = KLEUREN[w.badges.length % KLEUREN.length].toLowerCase();
+      w.badges.push({waarde: '', achtergrond: bg, tekstkleur: leesbareTekstkleur(bg)});
+    },
+    badgesuitdata: (p) => {
+      werkEditorVoorbeeldBij();
+      const k = compileManifest(ed.m).kenmerken[p[1]], w = ed.m.kenmerken[p[1]].weergave;
+      if (!(ed.herkend || []).length){ alert('Er is nog geen kolom herkend voor dit kenmerk. Vul eerst in hoe de kolom heet.'); return false; }
+      const telling = new Map();
+      ed.herkend.forEach(n => rawRows.forEach(r => kenmerkStukken(k, r[n]).forEach(s => { if (!badgeVoor(k, s)) telling.set(s.toUpperCase(), {s, n: ((telling.get(s.toUpperCase()) || {}).n || 0) + 1}); })));
+      const nieuw = [...telling.values()].sort((a, b) => b.n - a.n);
+      if (!nieuw.length){ alert('Alle waarden hebben al een label.'); return false; }
+      if (!Array.isArray(w.badges)) w.badges = [];
+      nieuw.slice(0, 25).forEach(x => { const bg = KLEUREN[w.badges.length % KLEUREN.length].toLowerCase(); w.badges.push({waarde: x.s, achtergrond: bg, tekstkleur: leesbareTekstkleur(bg)}); });
+      if (nieuw.length > 25) setTimeout(() => melding(manifestMelding, 'De 25 meest voorkomende waarden zijn toegevoegd; er zijn er nog ' + (nieuw.length - 25) + '.'));
+    },
+    klassebij: (p) => {
+      const k = ed.m.kenmerken[p[1]];
+      if (!Array.isArray(k.klassen)) k.klassen = [];
+      const vorige = k.klassen[k.klassen.length - 1];
+      k.klassen.push(vorige && typeof vorige.max === 'number' ? {label: '', min: vorige.max + 1} : {label: ''});
+      if (!k.facet) k.facet = 'klassen';
+    },
+    bronbij: () => { ed.m.bronnen.push({naam: '', soort: 'wfs', url: ''}); ed.kies.bronnen = String(ed.m.bronnen.length - 1); },
+    databestandbij: () => { const k = 'NIEUW_BESTAND' + (ed.m.databestanden.NIEUW_BESTAND ? '_' + (Object.keys(ed.m.databestanden).length + 1) : ''); ed.m.databestanden[k] = {naam: ''}; ed.kies.databestanden = k; },
+    veldbij: (p) => {
+      const n = edBody.querySelector('#edNieuwVeld').value.trim();
+      if (!n) return false;
+      const vb = ed.voorbeelden[p[1]] = ed.voorbeelden[p[1]] || {velden: {}};
+      if (!(n in vb.velden)) vb.velden[n] = undefined;
+    },
+    plekbij: (p) => { const d = edHaal(p); if (!Array.isArray(d.velden)) d.velden = Object.keys((ed.voorbeelden[p[1]] || {velden: {}}).velden).map(() => ''); d.velden.push(''); },
+    bestandlezen: () => { document.getElementById('edBestandInput').click(); return false; }
+  };
+  edBody.addEventListener('click', e => {
+    const item = e.target.closest('[data-kiesitem]');
+    if (item){ ed.kies[ed.tab] = item.getAttribute('data-kiesitem'); tekenEditor(); return; }
+    const knop = e.target.closest('[data-doe]');
+    if (!knop || knop.disabled) return;
+    if (ED_DOE[knop.getAttribute('data-doe')](JSON.parse(knop.getAttribute('data-arg') || '[]'), knop) !== false) tekenEditor();
+  });
+
+  // Tabellen en veldnamen uit een databestand halen, met een voorbeeldwaarde per veld.
+  function ruweVelden(w){
+    const sleutels = Array.isArray(w) ? null : Object.keys(w).filter(k => k[0] !== '_');
+    const rijen = (sleutels ? sleutels.map(k => w[k]) : w).filter(v => v !== null && v !== undefined).slice(0, 500)
+      .flatMap(v => sleutels && Array.isArray(v) && v.length && v.every(isObject) ? v : [v]);
+    const uit = {velden: {}, sleutel: sleutels ? sleutels[0] : undefined, lijst: rijen.length > 0 && rijen.every(Array.isArray)};
+    const zet = (k, v) => { if (!(k in uit.velden) || uit.velden[k] === null || uit.velden[k] === '') uit.velden[k] = v; };
+    rijen.forEach(r => {
+      if (isEnkel(r)){ if (uit.waarde === undefined) uit.waarde = r; return; }
+      Object.keys(r).forEach(k => {
+        const v = r[k], delen = isObject(v) ? [v] : (Array.isArray(v) && v.length && v.every(isObject) ? v : null);
+        if (delen) delen.forEach(d => Object.keys(d).forEach(sub => zet(k + '.' + sub, d[sub]))); else zet(k, v);
+      });
+    });
+    return uit;
+  }
+  document.getElementById('edBestandInput').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    leesJsonBestand(f).then(r => {
+      if (r.soort !== 'tabellen') throw new Error('In dit bestand staan geen tabellen met afgekorte velden.');
+      const d = ed.m.databestanden;
+      let nieuw = 0;
+      r.tabellen.filter(t => t.ruw).forEach(t => {
+        if (!d[t.naam]){ d[t.naam] = {naam: ''}; nieuw++; }
+        ed.voorbeelden[t.naam] = ruweVelden(t.ruw);
+      });
+      ed.kies.databestanden = r.tabellen[0].naam;
+      tekenEditor();
+      melding(manifestMelding, r.tabellen.length + ' tabel' + (r.tabellen.length !== 1 ? 'len' : '') + ' gelezen uit ' + f.name + ', waarvan ' + nieuw + ' nieuw. Voorbeeldwaarden komen niet in het manifest.');
+    }).catch(err => melding(manifestMelding, err.message, true));
+  });
+
+  // Standaardinstelling van elke kolom volgens het actieve manifest, zonder de keuzes van de gebruiker.
+  function standaardInstellingen(){
+    const uit = {};
+    columns.forEach(c => {
+      const k = Object.assign({}, c);
+      if (!c.derivedAddress && !c.isRelatie){
+        const def = c.berekend ? M.berekend.find(d => d.naam === c.name) : null;
+        k.kenmerk = def && M.kenmerken[def.kenmerk] ? def.kenmerk : (c.nonNull > 0 ? zoekKenmerk(c.name, c.type, rawRows) : null);
+      }
+      k.category = classifyColumn(k);
+      uit[c.name] = defaultFieldConfig(k);
+    });
+    return uit;
+  }
+  // Manifest wisselen met behoud van wat de gebruiker per kolom heeft ingesteld: alleen waar de standaard
+  // door het nieuwe manifest verandert, en de gebruiker die standaard nog had, verandert de kolom mee.
+  function pasManifestToeMetBehoud(bron){
+    const was = standaardInstellingen(), groepWas = JSON.stringify((M.bron.kolommen || {}).groeperenOp || []);
+    const vorige = inViewer() ? vangWeergave() : undefined;
+    const fouten = gebruikManifest(bron);
+    if (fouten.length) return fouten;
+    herberekenKolommen();
+    const nu = standaardInstellingen(), oud = fieldConfig, erbij = [];
+    let veldenAangepast = false;
+    fieldConfig = {};
+    columns.forEach(c => {
+      const n = c.name;
+      if (!oud[n] || !was[n]){ fieldConfig[n] = oud[n] || nu[n]; if (!oud[n]) erbij.push(n); return; }
+      const cfg = fieldConfig[n] = Object.assign({}, oud[n]);
+      const v = (M.velden || {})[n];
+      Object.keys(nu[n]).forEach(p => {
+        if (nu[n][p] === was[n][p]) return;
+        if ((oud[n][p] ?? null) === (was[n][p] ?? null)) cfg[p] = nu[n][p];
+        const sl = Object.keys(VELD_SLEUTELS).find(s => VELD_SLEUTELS[s] === p);
+        if (v && sl in v && (v[sl] ?? null) === (was[n][p] ?? null)){ delete v[sl]; veldenAangepast = true; }
+      });
+      if (cfg.kenmerk && !M.kenmerken[cfg.kenmerk]) cfg.kenmerk = nu[n].kenmerk;
+      if (cfg.facetType === 'buckets' && !(cfg.kenmerk && M.kenmerken[cfg.kenmerk].klassen)) cfg.facetType = nu[n].facetType === 'buckets' ? 'values' : nu[n].facetType;
+    });
+    if (veldenAangepast) gebruikManifest(manifestBron); // ook in de browseropslag bijwerken
+    pasVeldenToe(erbij);
+    columns.forEach(c => { if (!c.derivedAddress) c.kenmerk = fieldConfig[c.name].kenmerk; c.category = classifyColumn(c); });
+    if (groepWas !== JSON.stringify((M.bron.kolommen || {}).groeperenOp || [])){
+      columns.forEach(c => { fieldConfig[c.name].rowGroupLevel = null; });
+      pasGroeperingToe();
+    }
+    groupTreeGeneration++;
+    groupTreeCache = {key: null, tree: null};
+    ververScherm(vorige);
+    return [];
+  }
 
   function downloadManifest(obj){
     const naam = sanitizeBaseName(obj.naam || sourceFileName || 'manifest') || 'manifest';
