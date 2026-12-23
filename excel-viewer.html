@@ -1980,7 +1980,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="row-detail-overlay" id="wfsDialog">
   <div class="row-detail-card dlg-wide">
     <div class="row-detail-header">
-      <h3 id="wfsTitel">Gegevens ophalen uit een WFS</h3>
+      <h3 id="wfsTitel">Kaartlaag openen</h3>
       <button type="button" class="icon-btn" data-sluit="wfsDialog">&times;</button>
     </div>
     <div class="dlg-body" id="wfsBody"></div>
@@ -2054,7 +2054,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="dlg-footer">
       <span class="links dlg-hint">Alleen de sleutelwaarden (BAG-ID's, adressen) gaan naar de server.</span>
       <button type="button" class="small" data-sluit="koppelDialog">Sluiten</button>
-      <button type="button" class="primary" id="btnKoppelAlles" title="Alle BAG- en WFS-koppelingen; bestanden kies je zelf">Alles uitvoeren</button>
+      <button type="button" class="primary" id="btnKoppelAlles" title="Alle koppelingen met BAG en kaartlagen; bestanden kies je zelf">Alles uitvoeren</button>
     </div>
   </div>
 </div>
@@ -2085,7 +2085,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 9</span></h1>
+    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 10</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -2098,7 +2098,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <button type="button" class="menu-title">Bestand</button>
     <div class="menu-dropdown">
       <button type="button" class="alleen-volledig menu-item" id="miOpen">Open...</button>
-      <button type="button" class="alleen-volledig menu-item" id="miOpenWfs" title="Begin met een laag uit een WFS-server in plaats van een bestand">WFS-laag openen...</button>
+      <button type="button" class="alleen-volledig menu-item" id="miOpenWfs" title="Begin met een kaartlaag van een server (WFS) in plaats van een bestand">Kaartlaag openen...</button>
       <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miImport" title="Voeg rijen uit een ander bestand toe aan de huidige dataset — identieke rijen worden overgeslagen">Bestand toevoegen...</button>
       <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miSaveHtml" title="Download deze viewer met de huidige data en configuratie als één HTML-bestand - later weer te openen zonder opnieuw te uploaden/configureren">Opslaan als HTML</button>
       <div class="menu-sep alleen-volledig"></div>
@@ -2129,7 +2129,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="menu-dropdown">
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBestand" title="Excel, CSV, GeoJSON, JSON of JavaScript-gegevens koppelen: als join in de lijst of als relatie">Bestand koppelen...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBag" title="Gegevens uit de BAG ophalen op BAG-ID of postcode + huisnummer">BAG-gegevens...</button>
-      <button type="button" class="menu-item needs-data disabled" id="miKoppelWfs" title="Een laag uit een WFS-server koppelen">WFS-laag...</button>
+      <button type="button" class="menu-item needs-data disabled" id="miKoppelWfs" title="Een kaartlaag van een server (WFS) koppelen">Kaartlaag...</button>
       <div class="menu-sep alleen-volledig"></div>
       <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miKoppelHerhaal" title="Koppelingen uit het manifest of van eerder (opnieuw) uitvoeren op deze lijst">Koppelingen opnieuw uitvoeren...</button>
       <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miRelaties" title="Bekijk of verwijder gekoppelde relaties">Relaties beheren...</button>
@@ -2160,7 +2160,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.geojson,.json,.js,.mjs,.inc,.dat,.txt" style="display:none">
       <input type="file" id="manifestFileInput" accept=".inc,.dat,.json,.txt" style="display:none">
       <div class="drop-extra">
-        <button type="button" class="small" id="btnDropWfs">WFS-laag openen</button>
+        <button type="button" class="small" id="btnDropWfs">Kaartlaag openen</button>
         <button type="button" class="small" id="btnDropManifest">Manifest laden</button>
       </div>
       <div class="manifest-status" id="manifestStatus"></div>
@@ -2176,7 +2176,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       Dit bestand parset de Excel-data volledig in je eigen browser (met de open-source SheetJS
       library) en zet deze om naar JSON. Er wordt niets naar een server of AI-model verstuurd.
       Zoeken en filteren gebeurt daarna ook volledig lokaal, met JavaScript.
-      Alleen als je zelf BAG- of WFS-gegevens ophaalt, gaan de gekozen ID's of adressen naar die
+      Alleen als je zelf gegevens uit de BAG of een kaartlaag ophaalt, gaan de gekozen ID's of adressen naar die
       server. Heeft je data locaties, dan haalt de kaart achtergrondtegels op bij de kaartdienst.
     </div>
   </div>
@@ -2185,7 +2185,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div id="configScreen">
     <div class="config-balk">
       <span class="result-count" id="configRowCount"></span>
-      <button type="button" class="alleen-volledig small" id="btnConfigKoppel" style="display:none;" title="Voer de koppelingen uit het manifest (BAG, WFS, bestanden) uit op deze lijst"></button>
+      <button type="button" class="alleen-volledig small" id="btnConfigKoppel" style="display:none;" title="Voer de koppelingen uit het manifest (BAG, kaartlagen, bestanden) uit op deze lijst"></button>
       <button type="button" class="alleen-volledig small" id="btnConfigBerekend" title="Kolommen toevoegen met een formule">Berekende kolommen...</button>
       <button class="primary" id="btnApplyConfig">Toepassen &amp; bekijken &rarr;</button>
     </div>
@@ -4660,7 +4660,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const titel = ft.getElementsByTagNameNS('*', 'Title')[0];
       if (naam) lagen.push({naam: naam.textContent.trim(), titel: titel ? titel.textContent.trim() : ''});
     });
-    if (!lagen.length) throw new Error('Geen lagen gevonden. Is dit wel een WFS-adres?');
+    if (!lagen.length) throw new Error('Geen lagen gevonden. Is dit wel het adres van een kaartserver (WFS)?');
     return lagen;
   }
   async function wfsVelden(url, laag, bron){
@@ -5158,7 +5158,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const body = document.getElementById('relatieBody');
     body.innerHTML = relaties.length
       ? relaties.map(r => `<div class="keuze" style="cursor:default;"><span style="flex:1;"><strong>${escapeHtml(r.naam)}</strong><small>${r.rows.length} rijen &middot; gekoppeld op ${r.basisSleutels.map((b, i) => escapeHtml(b) + ' = ' + escapeHtml(r.relSleutels[i])).join(' + ')} &middot; kolom "${escapeHtml(r.telKolom)}"</small></span><button type="button" class="small" data-weg="${escapeAttr(r.id)}">Verwijderen</button></div>`).join('')
-      : '<p class="muted-note">Er zijn nog geen relaties. Gebruik Koppelen &gt; Bestand koppelen, BAG of WFS en kies "Als relatie koppelen".</p>';
+      : '<p class="muted-note">Er zijn nog geen relaties. Gebruik Koppelen &gt; Bestand koppelen, BAG-gegevens of Kaartlaag en kies "Als relatie koppelen".</p>';
     body.querySelectorAll('[data-weg]').forEach(b => b.addEventListener('click', () => {
       verwijderRelatie(b.getAttribute('data-weg'));
       sluitDialoog(relatieDialog);
@@ -5180,17 +5180,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function wfsBronnen(){ return M.bronnen.filter(b => b.soort === 'wfs' || b.soort === 'bag'); }
   function openWfsDialoog(doel){
     wfsDoel = doel;
-    document.getElementById('wfsTitel').textContent = doel === 'basis' ? 'WFS-laag openen' : 'WFS-laag koppelen';
+    document.getElementById('wfsTitel').textContent = doel === 'basis' ? 'Kaartlaag openen' : 'Kaartlaag koppelen';
     const bronnen = wfsBronnen();
     const vrijeUrl = !M.bronnenBeperken || M.toegestaneHosts.length > 0;
     wfsBody.innerHTML = `
       <label class="blok">Bron</label>
       <select id="wfsBron" class="vol">
         ${bronnen.map((b, i) => `<option value="${i}">${escapeHtml(b.naam || b.url)}</option>`).join('')}
-        ${vrijeUrl ? '<option value="vrij">Ander WFS-adres...</option>' : ''}
+        ${vrijeUrl ? '<option value="vrij">Andere kaartserver (WFS)...</option>' : ''}
       </select>
       <div class="dlg-hint" id="wfsBronUitleg"></div>
-      <label class="blok">Adres van de WFS</label>
+      <label class="blok">Adres van de kaartserver (WFS)</label>
       <div style="display:flex;gap:6px;"><input type="text" id="wfsUrl" class="vol" placeholder="https://.../wfs"><button type="button" class="small" id="btnWfsLagen">Lagen ophalen</button></div>
       ${M.bronnenBeperken ? `<div class="dlg-hint">Het manifest staat alleen deze servers toe: ${escapeHtml([...new Set([...M.toegestaneHosts, ...M.bronnen.map(b => hostVan(b.url)).filter(Boolean)])].join(', '))}.</div>` : ''}
       <label class="blok">Laag</label>
@@ -5280,7 +5280,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   document.getElementById('btnWfsOphalen').addEventListener('click', async () => {
     const url = wfsBody.querySelector('#wfsUrl').value.trim();
     const laag = wfsBody.querySelector('#wfsLaag').value;
-    if (!url || !laag){ alert('Kies eerst een WFS en een laag.'); return; }
+    if (!url || !laag){ alert('Kies eerst een kaartserver en een laag.'); return; }
     if (!magBronGebruiken(url)){ alert('Het manifest staat deze bron niet toe: ' + hostVan(url)); return; }
     const bereik = (wfsBody.querySelector('input[name="wfsBereik"]:checked') || {}).value;
     const max = Math.max(1, parseInt(wfsBody.querySelector('#wfsMax').value, 10) || 5000);
@@ -5311,7 +5311,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         sourceFileName = naam;
         openRijenAlsBasis(rows, naam);
       } else {
-        showKoppelDialoog({rows, naam, soort: 'wfs', bron, titel: 'WFS koppelen', voorstel});
+        showKoppelDialoog({rows, naam, soort: 'wfs', bron, titel: 'Kaartlaag koppelen', voorstel});
       }
     } catch(err){
       alert(err.message);
@@ -5403,7 +5403,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const optEl = bagBody.querySelector('#bagIdKolom option:checked');
         const s = optEl ? optEl.getAttribute('data-soort') : '';
         if (s === 'pand' || s === 'verblijfsobject') soortSel.value = s;
-        if (s === 'nummeraanduiding') hint.textContent = 'Nummeraanduiding-ID\'s staan niet in de BAG-WFS. Koppel dan op postcode + huisnummer.';
+        if (s === 'nummeraanduiding') hint.textContent = 'Nummeraanduiding-ID\'s staan niet in deze BAG-bron. Koppel dan op postcode + huisnummer.';
         else if (s && s !== soortSel.value) hint.textContent = 'Let op: deze ID\'s zijn van het soort "' + s + '".';
       }
       velden();
@@ -8478,7 +8478,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const b = key !== undefined ? l[key] : null, p = ['bronnen', Number(key)];
       return `<div class="ed-twee">${lijstKant('bronnen', keys.map(i => [i, l[i].naam || l[i].url || 'Nieuwe bron']), doeKnop('bronbij', [], '+ bron'))}<div class="ed-detail">
         ${b ? `<div class="ed-kop"><input type="text" class="ed-naam" ${pAttr([...p, 'naam'])} data-lijstnaam="1" value="${escapeAttr(b.naam || '')}" placeholder="Naam van de bron" aria-label="Naam van de bron"><span class="ed-knoppen">${schuifKnoppen('Bron', ['bronnen'], Number(key), l.length)}</span></div>
-          ${veld('Soort', inKeuze([...p, 'soort'], [['wfs', 'WFS-server'], ['bag', 'BAG']]))}
+          ${veld('Soort', inKeuze([...p, 'soort'], [['wfs', 'kaartserver (WFS)'], ['bag', 'BAG']]))}
           ${veld('Adres', inTekst([...p, 'url'], 'https://.../wfs'))}
           ${veld('Laag', inTekst([...p, 'laag'], 'leeg: kies de laag bij het koppelen'))}
           ${veld('Sleutelveld', inTekst([...p, 'sleutel'], 'veld in de bron waarop gekoppeld wordt'))}
