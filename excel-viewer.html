@@ -2085,7 +2085,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 11</span></h1>
+    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 12</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -7748,8 +7748,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // Pas later opruimen: als de browser eerst om een map vraagt, is het adres nog nodig.
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   // ---------- Bestand opslaan op een gekozen plek ----------
@@ -7762,6 +7765,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   async function kiesOpslagplek(bestand){
     const ext = bestand.split('.').pop();
     const [soort, mime] = OPSLAG_SOORTEN[ext];
+    let reden = 'deze browser ondersteunt dat niet';
     if (window.showSaveFilePicker){
       try {
         const doel = await window.showSaveFilePicker({id: 'xviewer-' + (ext === 'inc' || ext === 'html' ? ext : 'export'), suggestedName: bestand,
@@ -7776,9 +7780,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
       } catch(err){
         if (err && err.name === 'AbortError') return null;
         // Kiezen mag hier niet (bv. in een ingesloten venster): dan downloaden.
+        reden = err ? err.name + ': ' + err.message : 'onbekende fout';
       }
     }
-    return {naam: bestand, schrijf: async (blob) => downloadBlob(blob, bestand), ruimOp: async () => {}};
+    return {naam: bestand, reden, schrijf: async (blob) => downloadBlob(blob, bestand), ruimOp: async () => {}};
+  }
+  // Zonder keuzevenster belandt het bestand in de downloadmap: één keer per sessie uitleggen waarom.
+  let downloadUitgelegd = false;
+  function legDownloadUit(plek){
+    if (!plek.reden || downloadUitgelegd) return;
+    downloadUitgelegd = true;
+    alert('"' + plek.naam + '" gaat naar je downloadmap, want een map kiezen lukte niet.\n\nReden: ' + plek.reden + '\n\nWil je toch steeds een map kiezen? Laat je browser dan bij elke download vragen waar het bestand moet komen (instellingen, Downloads).');
   }
   // Eerst de plek kiezen, dan pas het bestand maken: de browser laat kiezen alleen kort na een klik toe.
   // Geeft de bestandsnaam terug, of null als er niets is opgeslagen.
@@ -7787,6 +7799,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (!plek) return null;
     try {
       await plek.schrijf(await maakBlob());
+      setTimeout(() => legDownloadUit(plek), 300); // eerst de download laten starten
       return plek.naam;
     } catch(err){
       await plek.ruimOp();
