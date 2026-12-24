@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-euefg/Uw34MYQeLXz3Eo6BJtkz7hBcsLcL2hYVZ0GG8=' 'sha256-VMsCGbVLuyx3ehQufd7ExCOISQJm8NPKt1owbDD68gM=' 'sha256-ckKeKsQjKTSGlmhayjp0xfH4pELLPsl23hctnoDst/8='; style-src 'unsafe-inline'; img-src data: blob: https://service.pdok.nl https://tile.openstreetmap.org; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-euefg/Uw34MYQeLXz3Eo6BJtkz7hBcsLcL2hYVZ0GG8=' 'sha256-VMsCGbVLuyx3ehQufd7ExCOISQJm8NPKt1owbDD68gM=' 'sha256-RP3c9XXXHYzghUbqldCVb5K+i4B+MkjkNkylb04Fa/E='; style-src 'unsafe-inline'; img-src data: blob: https://service.pdok.nl https://tile.openstreetmap.org; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>XViewer &mdash; tabellen en kaarten verkennen</title>
 <script>
@@ -1779,6 +1779,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .keuze{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:8px;}
   .keuze.uit{opacity:.5;cursor:not-allowed;}
   .keuze small{display:block;color:var(--text-muted);font-size:12px;font-weight:400;}
+  .bijwerk-tabel{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 10px;}
+  .bijwerk-tabel th,.bijwerk-tabel td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere;}
+  .bijwerk-tabel .n{text-align:right;white-space:nowrap;}
+  .bijwerk-tabel .vervalt{color:var(--text-muted);text-decoration:line-through;}
   .sleutel-paar{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap;}
   .regel-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;}
   .regel-item > span{flex:1;min-width:0;overflow-wrap:anywhere;}
@@ -2060,6 +2064,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 </div>
+<div class="row-detail-overlay" id="bijwerkDialog">
+  <div class="row-detail-card dlg-wide">
+    <div class="row-detail-header">
+      <h3 id="bijwerkTitel">Bijwerken</h3>
+      <button type="button" class="icon-btn" id="btnBijwerkX">&times;</button>
+    </div>
+    <div class="dlg-body" id="bijwerkBody"></div>
+    <div class="dlg-footer">
+      <button type="button" class="small links" id="btnBijwerkRapport" title="Alle wijzigingen, verschillen en rijen zonder match als Excel-bestand">Rapport opslaan...</button>
+      <button type="button" class="small" id="btnBijwerkAnnuleren">Annuleren</button>
+      <button type="button" class="primary" id="btnBijwerkToepassen">Toepassen</button>
+    </div>
+  </div>
+</div>
 <div class="row-detail-overlay" id="berekendDialog">
   <div class="row-detail-card dlg-wide">
     <div class="row-detail-header">
@@ -2087,7 +2105,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>XViewer <span class="build-nr" title="Versie van deze viewer">build 16</span></h1>
+    <h1>XViewer <span class="build-nr" title="Versie van deze viewer">build 17</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -2132,6 +2150,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBestand" title="Excel, CSV, GeoJSON, JSON of JavaScript-gegevens koppelen: als join in de lijst of als relatie">Bestand koppelen...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelBag" title="Gegevens uit de BAG ophalen op BAG-ID of postcode + huisnummer">BAG-gegevens...</button>
       <button type="button" class="menu-item needs-data disabled" id="miKoppelWfs" title="Een kaartlaag van een server (WFS) koppelen">Kaartlaag...</button>
+      <button type="button" class="menu-item" id="miBijwerkRapport" style="display:none;" title="Wat er bij de laatste koppeling is bijgewerkt, en welke waarden verschilden">Laatste updaterapport...</button>
       <div class="menu-sep alleen-volledig"></div>
       <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miKoppelHerhaal" title="Koppelingen uit het manifest of van eerder (opnieuw) uitvoeren op deze lijst">Koppelingen opnieuw uitvoeren...</button>
       <button type="button" class="alleen-volledig menu-item needs-data disabled" id="miRelaties" title="Bekijk of verwijder gekoppelde relaties">Relaties beheren...</button>
@@ -2892,8 +2911,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   });
 
   // Een CSV bevat alleen tekst. SheetJS leest getallen en datums daarin op z'n Amerikaans (1,5 wordt 15 en
-  // 01-02-2020 wordt 2 januari); daarom zet de viewer ze zelf om, per kolom. Cijferreeksen met een nul
-  // vooraan of van meer dan 15 cijfers zijn nummers (ID's) en blijven tekst.
+  // 01-02-2020 wordt 2 januari); daarom zet de viewer ze zelf om, per kolom. Een kolom met cijferreeksen
+  // met een nul vooraan of van meer dan 15 cijfers bevat nummers (ID's) en blijft tekst.
   const CSV_GETAL = /^(?:€\s*)?[+-]?(?:\d+|\d{1,3}(?:[.,]\d{3})+)(?:[.,]\d+)?%?$/;
   function csvGetal(t, komma){
     if (!CSV_GETAL.test(t)){
@@ -2925,8 +2944,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const getallen = cellen.map(x => x[1]).filter(t => CSV_GETAL.test(t));
       const komma = getallen.some(t => /,\d+%?$/.test(t)) && !getallen.some(t => /,.*\./.test(t) || /,.*,/.test(t))
         || getallen.some(t => /\..*\./.test(t));
+      // Eén nummer met een nul vooraan (KvK, BAG): dan is de hele kolom een nummer en blijft alles tekst.
+      const nummers = getallen.some(t => /^0\d+$/.test(t) || /^\d{16,}$/.test(t));
       cellen.forEach(([cel, t]) => {
-        const getal = csvGetal(t, komma);
+        const getal = nummers && /^\d+$/.test(t) ? null : csvGetal(t, komma);
         const datum = getal === null ? csvDatum(t) : null;
         if (getal !== null){ cel.t = 'n'; cel.v = getal; }
         else if (datum){ cel.t = 'd'; cel.v = datum; }
@@ -3417,6 +3438,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
 
   function resetKoppelingen(){
+    vergeetBijwerkRapport();
     relaties = [];
     koppelLog = [];
     kaartWeergave = null;
@@ -5083,7 +5105,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     pendingKoppeling = k;
     const importVelden = Object.keys(k.rows[0] || {});
     const basisVelden = columns.filter(c => !c.derivedAddress && !c.isRelatie).map(c => c.name);
-    const nieuweKol = importVelden.filter(n => !basisVelden.includes(n));
+    const nieuweKol = importVelden.filter(n => !bijwerkDoel(n));
+    // Uit een bestand is een gelijke kolomnaam bijna altijd dezelfde kolom. Een kaartlaag of de BAG heeft vaak
+    // algemene namen (naam, id) die iets anders betekenen; die vink je zelf aan.
+    const zelfdeAan = (k.soort || 'bestand') === 'bestand' && !k.rows.some(rowGeom);
     const paren = k.voorstel ? [] : zoekSleutelParen(rawRows, basisVelden, k.rows, importVelden);
     const startParen = k.voorstel
       ? k.voorstel.basis.map((b, i) => ({basis: b, import: k.voorstel.import[i]}))
@@ -5121,7 +5146,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div id="koppelJoinOpties">
         <label class="blok">Welke kolommen meenemen</label>
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><button type="button" class="small" id="btnKolommenAlles">Alles</button><button type="button" class="small" id="btnKolommenNiets">Niets</button><span class="muted-note" id="kolommenTelling"></span></div>
-        <div class="kolom-vinkjes">${importVelden.map(n => `<label><input type="checkbox" class="kv" value="${escapeAttr(n)}" ${nieuweKol.includes(n) ? 'checked' : ''}> ${escapeHtml(n)}${nieuweKol.includes(n) ? '' : ' <span class="badge-rest">(staat al in de lijst)</span>'}</label>`).join('')}</div>
+        <div class="kolom-vinkjes">${importVelden.map(n => `<label><input type="checkbox" class="kv" value="${escapeAttr(n)}" ${nieuweKol.includes(n) || zelfdeAan ? 'checked' : ''}> ${escapeHtml(n)} <span class="badge-rest" data-kv-uitleg="${escapeAttr(n)}"></span></label>`).join('')}</div>
+        <div id="koppelGelijk">
+          <label class="blok">Kolommen die al in de lijst staan</label>
+          <label class="keuze"><input type="radio" name="gelijkeKolom" value="bijwerken" checked><span><strong>Bijwerken</strong><small>Lege velden worden aangevuld. Waar de waarden verschillen, kies je zelf. Je ziet eerst een rapport.</small></span></label>
+          <label class="keuze"><input type="radio" name="gelijkeKolom" value="apart"><span><strong>Als aparte kolom ernaast</strong><small>De nieuwe kolom krijgt een volgnummer, bijvoorbeeld "naam (2)".</small></span></label>
+        </div>
         <label class="blok">Voorvoegsel voor de nieuwe kolomnamen (mag leeg)</label>
         <input type="text" id="koppelPrefix" value="${escapeAttr(k.prefix || '')}" placeholder="bv. BAG ">
         <label style="display:block;margin-top:8px;"><input type="checkbox" id="koppelGeom" checked> Geometrie overnemen voor de kaart (als een rij er nog geen heeft)</label>
@@ -5201,16 +5231,30 @@ svg.leaflet-image-layer.leaflet-interactive path {
       werkStatBij();
     };
     const vinkjes = [...mergeDialogBody.querySelectorAll('.kv')];
-    const telKolommen = () => { mergeDialogBody.querySelector('#kolommenTelling').textContent = vinkjes.filter(v => v.checked).length + ' van ' + vinkjes.length + ' gekozen'; };
+    const telKolommen = () => {
+      mergeDialogBody.querySelector('#kolommenTelling').textContent = vinkjes.filter(v => v.checked).length + ' van ' + vinkjes.length + ' gekozen';
+      const p = huidigeParen(), prefix = mergeDialogBody.querySelector('#koppelPrefix').value;
+      const apart = mergeDialogBody.querySelector('input[name="gelijkeKolom"]:checked').value === 'apart';
+      let gelijk = 0;
+      vinkjes.forEach(v => {
+        const doel = bijwerkDoel(prefix + v.value);
+        const sleutel = doel && p.some(x => x.import === v.value && x.basis === doel);
+        if (doel && !sleutel && v.checked) gelijk++;
+        mergeDialogBody.querySelector(`[data-kv-uitleg="${cssEscape(v.value)}"]`).textContent = sleutel ? '(sleutel)' : (doel ? (apart ? '(komt ernaast)' : '(bijwerken)') : '');
+      });
+      mergeDialogBody.querySelector('#koppelGelijk').style.display = gelijk ? 'block' : 'none';
+    };
     const zetKolommen = (aan) => { vinkjes.forEach(v => { v.checked = aan; }); telKolommen(); };
     mergeDialogBody.querySelector('#btnKolommenAlles').addEventListener('click', () => zetKolommen(true));
     mergeDialogBody.querySelector('#btnKolommenNiets').addEventListener('click', () => zetKolommen(false));
     mergeDialogBody.querySelector('.kolom-vinkjes').addEventListener('change', telKolommen);
     telKolommen();
-    parenEl.addEventListener('change', werkStatBij);
+    mergeDialogBody.querySelector('#koppelPrefix').addEventListener('input', telKolommen);
+    mergeDialogBody.querySelectorAll('input[name="gelijkeKolom"]').forEach(el => el.addEventListener('change', telKolommen));
+    parenEl.addEventListener('change', () => { werkStatBij(); telKolommen(); });
     if (metGeom) mergeDialogBody.querySelectorAll('input[name="koppelOp"], #liggingAfstand').forEach(el => el.addEventListener('change', werkStatBij));
     parenEl.addEventListener('click', e => {
-      if (e.target.classList.contains('sp-weg')){ e.target.closest('.sleutel-paar').remove(); werkStatBij(); }
+      if (e.target.classList.contains('sp-weg')){ e.target.closest('.sleutel-paar').remove(); werkStatBij(); telKolommen(); }
     });
     mergeDialogBody.querySelector('#btnSleutelErbij').addEventListener('click', () => {
       parenEl.insertAdjacentHTML('beforeend', paarHtml(null));
@@ -5244,6 +5288,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const log = {soort: k.soort || 'bestand', naam: k.naam || '', bron: k.bron || null, modus,
       sleutels: paren.map(p => ({lijst: p.basis, bron: p.import})), wanneer: new Date().toISOString()};
     if (ligging) log.ligging = ligging;
+    if (modus === 'join' && mergeDialogBody.querySelector('input[name="gelijkeKolom"]:checked').value === 'bijwerken') log.bijwerken = true;
     if (modus === 'append'){
       executeAppend(k.rows, importVelden, log);
     } else if (modus === 'join'){
@@ -5254,44 +5299,256 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
   });
 
-  // Zet kolommen uit importRows in de lijst. opties: {prefix, geom, als: {bronveld: kolomnaam}, eigen: kolommen
-  // van een eerdere uitvoering die overschreven mogen worden}.
-  function voegJoinToe(importRows, paren, kolommen, opties){
-    const {prefix = '', geom = true, als = null, eigen = [], ligging = null} = opties || {};
+  // De bestaande kolom die een gekoppelde kolom met deze naam bijwerkt, of null. Berekende kolommen,
+  // samengestelde adressen en relaties maakt de viewer zelf; die worden nooit bijgewerkt.
+  function bijwerkDoel(naam){
+    const namen = columns.filter(c => !c.derivedAddress && !c.isRelatie && !M.berekend.some(d => d.naam === c.name)).map(c => c.name);
+    return vindKolomNaam(naam, namen);
+  }
+  // Gelijk als alleen de schrijfwijze verschilt: hoofdletters, spaties, voorloopnullen, getal of tekst.
+  function zelfdeWaarde(a, b){
+    if (a instanceof Date || b instanceof Date) return a instanceof Date && b instanceof Date && a.getTime() === b.getTime();
+    if (normalizeKeyValue(a) === normalizeKeyValue(b)) return true;
+    if (typeof a !== 'number' && typeof b !== 'number') return false;
+    const x = rekenGetal(a), y = rekenGetal(b);
+    if (x === null || y === null) return false;
+    // Hele getallen (nummers, ID's) moeten precies kloppen; bij kommagetallen telt een afrondingsverschil niet.
+    return Number.isInteger(x) && Number.isInteger(y) ? x === y : Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x));
+  }
+  // Rekent uit wat een join gaat doen, zonder iets te wijzigen. opties: {prefix, geom, als: {bronveld: kolomnaam},
+  // eigen: kolommen van een eerdere uitvoering die overschreven mogen worden, bijwerken: gelijke kolommen
+  // bijwerken, alleenAanvullen: kolommen waar bij een verschil de oude waarde blijft}.
+  function maakJoinPlan(importRows, paren, kolommen, opties){
+    const {prefix = '', geom = true, als = null, eigen = [], ligging = null, bijwerken = false, alleenAanvullen = []} = opties || {};
     const basisNamen = new Set(columns.map(c => c.name));
     eigen.forEach(n => basisNamen.delete(n));
-    // Doelnaam per importkolom; bestaat die al, dan een volgnummer erachter.
-    const doel = {};
+    // Doelnaam per importkolom. Bestaat die al: bijwerken, of een volgnummer erachter.
+    const doel = {}, bijwerk = {}, bezet = new Set();
     kolommen.forEach(n => {
       const wens = (als && als[n]) || prefix + n;
+      const bestaand = eigen.includes(wens) ? null : bijwerkDoel(wens);
+      if (paren.some(p => p.import === n && (p.basis === wens || p.basis === bestaand))) return; // sleutel zelf niet nog eens
+      if (bijwerken && bestaand && basisNamen.has(bestaand) && !bezet.has(bestaand)){
+        bezet.add(bestaand);
+        doel[n] = bijwerk[n] = bestaand;
+        return;
+      }
       let naam = wens;
-      if (basisNamen.has(naam) && paren.some(p => p.basis === naam && p.import === n)) return; // sleutel zelf niet nog eens
       let i = 2;
       while (basisNamen.has(naam)) naam = wens + ' (' + (i++) + ')';
       basisNamen.add(naam);
       doel[n] = naam;
     });
     const zoek = maakZoeker(importRows, paren.map(p => p.basis), paren.map(p => p.import), ligging);
-    let matched = 0, unmatched = 0;
-    rawRows.forEach(row => {
-      const match = zoek(row)[0] || null;
-      Object.keys(doel).forEach(n => { row[doel[n]] = match && match[n] !== undefined ? match[n] : null; });
-      if (match){
-        matched++;
-        copyImages(match, row, Object.keys(doel));
-        if (geom && !rowGeom(row) && rowGeom(match)) setGeom(row, rowGeom(match));
-      } else unmatched++;
+    const plan = {doel, bijwerk, geom, paren, importRows, koppels: [], matched: 0, unmatched: 0,
+      aangevuld: [], verschillen: [], meerdere: [], tellers: {}, zonderMatch: [], ongebruikt: []};
+    const velden = Object.keys(bijwerk);
+    velden.forEach(n => { plan.tellers[bijwerk[n]] = {aangevuld: 0, verschil: 0, gelijk: 0, behouden: 0}; });
+    const gebruikt = new Set();
+    rawRows.forEach((row, nr) => {
+      const treffers = zoek(row), match = treffers[0] || null;
+      plan.koppels.push([row, match]);
+      if (!match){ plan.unmatched++; plan.zonderMatch.push({row, nr: nr + 1}); return; }
+      plan.matched++;
+      if (!velden.length) return;
+      treffers.forEach(t => gebruikt.add(t));
+      velden.forEach(n => {
+        const kolom = bijwerk[n], oud = row[kolom], nieuw = match[n], t = plan.tellers[kolom];
+        if (treffers.some(x => !rekenLeeg(x[n]) && !zelfdeWaarde(x[n], nieuw))) plan.meerdere.push({row, nr: nr + 1, kolom, waarden: treffers.map(x => x[n]).filter(v => !rekenLeeg(v))});
+        if (rekenLeeg(nieuw)){ if (!rekenLeeg(oud)) t.behouden++; return; }
+        if (rekenLeeg(oud)){ t.aangevuld++; plan.aangevuld.push({row, nr: nr + 1, kolom, bron: n, oud: null, nieuw, aan: true}); return; }
+        if (zelfdeWaarde(oud, nieuw)){ t.gelijk++; return; }
+        t.verschil++;
+        plan.verschillen.push({row, nr: nr + 1, kolom, bron: n, oud, nieuw, aan: !alleenAanvullen.includes(kolom)});
+      });
     });
-    return {doel, matched, unmatched};
+    if (velden.length) plan.ongebruikt = importRows.filter(r => !gebruikt.has(r));
+    return plan;
   }
+  function voerJoinPlanUit(plan){
+    const {doel, bijwerk} = plan;
+    const nieuw = Object.keys(doel).filter(n => !bijwerk[n]);
+    plan.koppels.forEach(([row, match]) => {
+      nieuw.forEach(n => { row[doel[n]] = match && match[n] !== undefined ? match[n] : null; });
+      if (!match) return;
+      copyImages(match, row, nieuw.map(n => doel[n]));
+      if (plan.geom && !rowGeom(row) && rowGeom(match)) setGeom(row, rowGeom(match));
+    });
+    // Een getalkolom blijft een getalkolom en een tekstkolom (KvK-nummer) blijft tekst, wat het bestand ook heeft.
+    const getalKolom = new Set(Object.values(bijwerk).filter(k => (getColumn(k) || {}).type === 'getal'));
+    const tekstKolom = new Set(Object.values(bijwerk).filter(k => (getColumn(k) || {}).type === 'tekst' && rawRows.some(x => typeof x[k] === 'string' && x[k] !== '')));
+    [...plan.aangevuld, ...plan.verschillen].filter(w => w.aan).forEach(w => {
+      const g = getalKolom.has(w.kolom) && typeof w.nieuw === 'string' && !/^0\d/.test(w.nieuw.trim()) ? rekenGetal(w.nieuw) : null;
+      w.row[w.kolom] = g !== null ? g : (typeof w.nieuw === 'number' && tekstKolom.has(w.kolom) ? rekenTekst(w.nieuw) : w.nieuw);
+    });
+    if (Object.keys(bijwerk).length) bewaarBijwerkRapport(plan);
+    return {doel, matched: plan.matched, unmatched: plan.unmatched};
+  }
+  // Wat er in de koppeling wordt vastgelegd, zodat "opnieuw uitvoeren" hetzelfde doet.
+  function legPlanVast(log, plan){
+    log.kolommenAls = plan.doel;
+    const kolommen = Object.values(plan.bijwerk);
+    if (!kolommen.length){ delete log.bijgewerkt; return; }
+    log.bijgewerkt = kolommen;
+    const nooit = kolommen.filter(k => { const v = plan.verschillen.filter(w => w.kolom === k); return v.length && !v.some(w => w.aan); });
+    // Een kolom zonder verschillen zegt niets over de keuze; dan blijft gelden wat er eerder was vastgelegd.
+    const eerder = (log.alleenAanvullen || []).filter(k => !plan.verschillen.some(w => w.kolom === k));
+    log.alleenAanvullen = [...new Set([...nooit, ...eerder])];
+    if (!log.alleenAanvullen.length) delete log.alleenAanvullen;
+  }
+  // Staat alles al gelijk in de lijst, dan is het rapport vooraf niet nodig.
+  const valtIetsTeKiezen = (plan) => plan.aangevuld.length + plan.verschillen.length + plan.meerdere.length > 0;
+  function bijwerkSamenvatting(plan){
+    const overgenomen = plan.verschillen.filter(w => w.aan).length;
+    const n = (x, een, meer) => x.toLocaleString('nl-NL') + ' ' + (x === 1 ? een : meer);
+    return n(plan.aangevuld.length, 'leeg veld aangevuld', 'lege velden aangevuld') + ', ' + n(overgenomen, 'waarde gewijzigd', 'waarden gewijzigd') +
+      (plan.verschillen.length > overgenomen ? ', ' + n(plan.verschillen.length - overgenomen, 'verschil niet overgenomen', 'verschillen niet overgenomen') : '');
+  }
+
+  // ---------- Rapport bij het bijwerken: eerst kijken en kiezen, daarna toepassen ----------
+  const bijwerkDialog = document.getElementById('bijwerkDialog');
+  const bijwerkBody = document.getElementById('bijwerkBody');
+  const BIJWERK_TOON = 200;
+  let bijwerkOpen = null;     // {plan, klaar(ja)}; klaar ontbreekt als het rapport alleen bekeken wordt
+  let bijwerkRapport = null;  // het laatst toegepaste rapport: {plan, wanneer}
+  const bijwerkTekst = (v) => rekenLeeg(v) ? '(leeg)' : rekenTekst(v);
+  // Waaraan je een rij herkent: de sleutelkolommen, of bij koppelen op ligging de eerste gevulde kolom.
+  function rijNaam(row, velden){
+    const namen = velden.length ? velden : Object.keys(row).filter(n => !rekenLeeg(row[n])).slice(0, 1);
+    return namen.map(n => bijwerkTekst(row[n])).join(' + ');
+  }
+  function bewaarBijwerkRapport(plan){
+    // De sleutel nu vastleggen: de rij kan later nog veranderen.
+    [...plan.aangevuld, ...plan.verschillen, ...plan.meerdere, ...plan.zonderMatch].forEach(w => { w.naam = rijNaam(w.row, plan.paren.map(p => p.basis)); });
+    bijwerkRapport = {plan, wanneer: new Date()};
+    document.getElementById('miBijwerkRapport').style.display = '';
+  }
+  function vergeetBijwerkRapport(){
+    bijwerkRapport = null;
+    document.getElementById('miBijwerkRapport').style.display = 'none';
+  }
+  function renderBijwerkDialoog(){
+    const {plan, klaar} = bijwerkOpen;
+    const getal = x => x.toLocaleString('nl-NL');
+    const sleutel = plan.paren.map(p => p.basis);
+    const wat = w => escapeHtml(w.naam !== undefined ? w.naam : rijNaam(w.row, sleutel));
+    const kolommen = Object.keys(plan.tellers);
+    let html = `<div class="dlg-hint" style="margin-top:0;">${getal(plan.matched)} van ${getal(rawRows.length)} rijen in de lijst komen in de nieuwe gegevens voor. ${klaar ? 'Er is nog niets gewijzigd.' : 'Toegepast op ' + escapeHtml(bijwerkRapport.wanneer.toLocaleString('nl-NL', {dateStyle: 'short', timeStyle: 'short'})) + '.'}</div>
+      <table class="bijwerk-tabel"><thead><tr><th>Kolom</th><th class="n">Aangevuld</th><th class="n">Verschilt</th><th class="n">Gelijk</th><th class="n" title="Leeg in de nieuwe gegevens; de waarde in de lijst blijft staan">Behouden</th><th>Nieuwe waarde overnemen</th></tr></thead><tbody>
+      ${kolommen.map((k, i) => { const t = plan.tellers[k]; return `<tr><td>${escapeHtml(k)}</td><td class="n">${getal(t.aangevuld)}</td><td class="n">${getal(t.verschil)}</td><td class="n">${getal(t.gelijk)}</td><td class="n">${getal(t.behouden)}</td><td>${t.verschil ? `<label><input type="checkbox" data-bwkolom="${i}" ${klaar ? '' : 'disabled'}> <span data-bwstand="${i}"></span></label>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
+    if (plan.verschillen.length){
+      html += `<label class="blok">Verschillen (${getal(plan.verschillen.length)})</label>
+        <div class="dlg-hint">${klaar ? 'Aangevinkt: de nieuwe waarde komt in de lijst. Uit: de oude waarde blijft staan.' : 'Doorgestreept is de waarde die is vervallen.'}</div>
+        <table class="bijwerk-tabel"><thead><tr><th></th><th>${escapeHtml(sleutel.join(' + ') || 'Rij')}</th><th>Kolom</th><th>In de lijst</th><th>Nieuw</th></tr></thead><tbody>
+        ${plan.verschillen.slice(0, BIJWERK_TOON).map((w, i) => `<tr><td><input type="checkbox" data-bw="${i}" ${klaar ? '' : 'disabled'} aria-label="Nieuwe waarde overnemen"></td><td>${wat(w)}</td><td>${escapeHtml(w.kolom)}</td><td data-bwoud="${i}">${escapeHtml(bijwerkTekst(w.oud))}</td><td data-bwnieuw="${i}">${escapeHtml(bijwerkTekst(w.nieuw))}</td></tr>`).join('')}</tbody></table>`;
+      if (plan.verschillen.length > BIJWERK_TOON) html += `<div class="dlg-hint">De eerste ${BIJWERK_TOON} staan hier. Voor de rest geldt het vinkje per kolom hierboven; het opgeslagen rapport bevat ze allemaal.</div>`;
+    }
+    if (plan.meerdere.length){
+      html += `<label class="blok">Tegenstrijdig in de nieuwe gegevens (${getal(plan.meerdere.length)})</label>
+        <div class="dlg-hint">Bij deze rijen horen meer regels met een andere waarde. De eerste regel telt.</div>
+        <table class="bijwerk-tabel"><tbody>${plan.meerdere.slice(0, 20).map(w => `<tr><td>${wat(w)}</td><td>${escapeHtml(w.kolom)}</td><td>${escapeHtml(w.waarden.slice(0, 6).map(bijwerkTekst).join(' / '))}</td></tr>`).join('')}</tbody></table>
+        ${plan.meerdere.length > 20 ? '<div class="dlg-hint">De rest staat in het opgeslagen rapport.</div>' : ''}`;
+    }
+    const los = [];
+    if (plan.unmatched) los.push(getal(plan.unmatched) + ' rij' + (plan.unmatched !== 1 ? 'en' : '') + ' in de lijst zonder match (' + (plan.unmatched !== 1 ? 'blijven' : 'blijft') + ' ongewijzigd)');
+    if (plan.ongebruikt.length) los.push(getal(plan.ongebruikt.length) + ' rij' + (plan.ongebruikt.length !== 1 ? 'en' : '') + ' in de nieuwe gegevens die niet in de lijst ' + (plan.ongebruikt.length !== 1 ? 'staan (worden' : 'staat (wordt') + ' niet toegevoegd)');
+    if (los.length) html += `<label class="blok">Zonder match</label><div class="dlg-hint">${los.map(escapeHtml).join('<br>')}</div>`;
+    bijwerkBody.innerHTML = html;
+    document.getElementById('bijwerkTitel').textContent = klaar ? 'Bijwerken: controleer de wijzigingen' : 'Laatste updaterapport';
+    document.getElementById('btnBijwerkToepassen').style.display = klaar ? '' : 'none';
+    document.getElementById('btnBijwerkAnnuleren').textContent = klaar ? 'Annuleren' : 'Sluiten';
+    const zetStand = () => {
+      kolommen.forEach((k, i) => {
+        const el = bijwerkBody.querySelector(`[data-bwkolom="${i}"]`);
+        if (!el) return;
+        const alle = plan.verschillen.filter(w => w.kolom === k), aan = alle.filter(w => w.aan).length;
+        el.checked = aan === alle.length;
+        el.indeterminate = aan > 0 && aan < alle.length;
+        bijwerkBody.querySelector(`[data-bwstand="${i}"]`).textContent = aan + ' van ' + alle.length;
+      });
+      plan.verschillen.slice(0, BIJWERK_TOON).forEach((w, i) => {
+        bijwerkBody.querySelector(`[data-bw="${i}"]`).checked = w.aan;
+        bijwerkBody.querySelector(`[data-bwoud="${i}"]`).className = w.aan ? 'vervalt' : '';
+        bijwerkBody.querySelector(`[data-bwnieuw="${i}"]`).className = w.aan ? '' : 'vervalt';
+      });
+    };
+    bijwerkBody.onchange = e => {
+      const nr = e.target.getAttribute('data-bw'), kol = e.target.getAttribute('data-bwkolom');
+      if (nr !== null) plan.verschillen[+nr].aan = e.target.checked;
+      else if (kol !== null) plan.verschillen.forEach(w => { if (w.kolom === kolommen[+kol]) w.aan = e.target.checked; });
+      zetStand();
+    };
+    zetStand();
+  }
+  // Toont het rapport en wacht op de keuze: true = toepassen, false = annuleren.
+  function vraagBijwerken(plan){
+    return new Promise(klaar => {
+      bijwerkOpen = {plan, klaar};
+      renderBijwerkDialoog();
+      openDialoog(bijwerkDialog);
+      bijwerkBody.scrollTop = 0;
+    });
+  }
+  function sluitBijwerken(ja){
+    const o = bijwerkOpen;
+    if (!o) return;
+    bijwerkOpen = null;
+    sluitDialoog(bijwerkDialog);
+    if (o.klaar) o.klaar(ja);
+  }
+  document.getElementById('btnBijwerkToepassen').addEventListener('click', () => sluitBijwerken(true));
+  document.getElementById('btnBijwerkAnnuleren').addEventListener('click', () => sluitBijwerken(false));
+  document.getElementById('btnBijwerkX').addEventListener('click', () => sluitBijwerken(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') sluitBijwerken(false); });
+  document.getElementById('miBijwerkRapport').addEventListener('click', () => {
+    if (!bijwerkRapport) return;
+    bijwerkOpen = {plan: bijwerkRapport.plan};
+    renderBijwerkDialoog();
+    openDialoog(bijwerkDialog);
+  });
+  document.getElementById('btnBijwerkRapport').addEventListener('click', () => {
+    const {plan, klaar} = bijwerkOpen;
+    const sleutel = plan.paren.map(p => p.basis), kop = sleutel.join(' + ') || 'Rij';
+    const wat = w => w.naam !== undefined ? w.naam : rijNaam(w.row, sleutel);
+    bewaarBestand((klaar ? 'voorstel' : 'updaterapport') + '_' + new Date().toISOString().slice(0, 10) + '.xlsx', () => {
+      const wb = XLSX.utils.book_new();
+      const blad = (naam, rijen) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rijen), naam);
+      blad('Samenvatting', [['Kolom', 'Aangevuld', 'Verschilt', 'Waarvan overgenomen', 'Gelijk', 'Behouden (leeg in nieuwe gegevens)'],
+        ...Object.keys(plan.tellers).map(k => { const t = plan.tellers[k]; return [k, t.aangevuld, t.verschil, plan.verschillen.filter(w => w.kolom === k && w.aan).length, t.gelijk, t.behouden]; })]);
+      blad('Verschillen', [['Rij', kop, 'Kolom', 'In de lijst', 'Nieuw', 'Overgenomen'], ...plan.verschillen.map(w => [w.nr, wat(w), w.kolom, w.oud, w.nieuw, w.aan ? 'ja' : 'nee'])]);
+      blad('Aangevuld', [['Rij', kop, 'Kolom', 'Nieuw'], ...plan.aangevuld.map(w => [w.nr, wat(w), w.kolom, w.nieuw])]);
+      if (plan.meerdere.length) blad('Tegenstrijdig', [['Rij', kop, 'Kolom', 'Waarden in de nieuwe gegevens'], ...plan.meerdere.map(w => [w.nr, wat(w), w.kolom, w.waarden.map(bijwerkTekst).join(' / ')])]);
+      blad('Lijst zonder match', [['Rij', kop], ...plan.zonderMatch.map(w => [w.nr, wat(w)])]);
+      const velden = Object.keys(plan.importRows[0] || {});
+      blad('Niet in de lijst', [velden, ...plan.ongebruikt.map(r => velden.map(n => r[n] === undefined ? null : r[n]))]);
+      return new Blob([XLSX.write(wb, {bookType: 'xlsx', type: 'array'})], {type: OPSLAG_SOORTEN.xlsx[1]});
+    });
+  });
 
   function executeJoin(importRows, paren, kolommen, prefix, geomOvernemen, log){
     showProgress(30, 'Kolommen koppelen...');
-    nextTick(() => {
-      const {doel, matched, unmatched} = voegJoinToe(importRows, paren, kolommen, {prefix, geom: geomOvernemen, ligging: log.ligging});
-      registreerKoppeling(Object.assign(log, {kolommen, voorvoegsel: prefix || '', geometrie: !!geomOvernemen, kolommenAls: doel}));
-      const nieuw = Object.values(doel);
-      naImport(nieuw, nieuw.length + ' kolom' + (nieuw.length !== 1 ? 'men' : '') + ' gekoppeld\n' + matched + ' rij' + (matched !== 1 ? 'en' : '') + ' verrijkt' + (unmatched ? ', ' + unmatched + ' zonder match' : ''));
+    nextTick(async () => {
+      const lijst = rawRows, vorige = inViewer() ? vangWeergave() : null;
+      const plan = maakJoinPlan(importRows, paren, kolommen, {prefix, geom: geomOvernemen, ligging: log.ligging, bijwerken: log.bijwerken});
+      const metUpdate = Object.keys(plan.bijwerk).length > 0;
+      if (metUpdate && valtIetsTeKiezen(plan)){
+        hideProgress();
+        if (!await vraagBijwerken(plan) || rawRows !== lijst) return;
+        showProgress(60, 'Bijwerken...');
+      }
+      const {doel, matched, unmatched} = voerJoinPlanUit(plan);
+      Object.assign(log, {kolommen, voorvoegsel: prefix || '', geometrie: !!geomOvernemen});
+      legPlanVast(log, plan);
+      registreerKoppeling(log);
+      const nieuw = Object.keys(doel).filter(n => !plan.bijwerk[n]).map(n => doel[n]);
+      const bericht = [];
+      if (metUpdate) bericht.push(bijwerkSamenvatting(plan) + '.\nHet rapport staat onder Koppelen > Laatste updaterapport.');
+      if (nieuw.length || !metUpdate) bericht.push(nieuw.length + ' kolom' + (nieuw.length !== 1 ? 'men' : '') + ' gekoppeld\n' + matched + ' rij' + (matched !== 1 ? 'en' : '') + ' verrijkt' + (unmatched ? ', ' + unmatched + ' zonder match' : ''));
+      if (nieuw.length || !metUpdate){ naImport(nieuw, bericht.join('\n\n')); return; }
+      verwerkKolomWijziging();
+      ververScherm(vorige);
+      hideProgress();
+      alert(bericht.join('\n\n'));
     });
   }
 
@@ -10002,11 +10259,21 @@ svg.leaflet-image-layer.leaflet-interactive path {
     } else {
       const wens = k.kolommen || [...velden].filter(v => !paren.some(p => p.import === v));
       const weg = wens.filter(v => !velden.has(v));
-      const r = voegJoinToe(rows, paren, wens.filter(v => velden.has(v)), {
+      const plan = maakJoinPlan(rows, paren, wens.filter(v => velden.has(v)), {
         prefix: k.voorvoegsel || (k.soort === 'bag' ? 'BAG ' : ''), geom: k.geometrie !== false, als: k.kolommenAls, ligging: k.ligging,
-        eigen: eerder ? Object.values(eerder.kolommenAls || {}) : []
+        bijwerken: k.bijwerken, alleenAanvullen: k.alleenAanvullen,
+        eigen: eerder ? Object.values(eerder.kolommenAls || {}).filter(n => !(eerder.bijgewerkt || []).includes(n)) : []
       });
-      log.kolommenAls = r.doel;
+      const metUpdate = Object.keys(plan.bijwerk).length > 0;
+      // Bij een bestand eerst laten controleren; BAG en kaartlagen lopen door volgens de vastgelegde keuze.
+      if (metUpdate && isBestandKoppeling(k) && valtIetsTeKiezen(plan)){
+        const ja = await vraagBijwerken(plan);
+        if (rawRows !== lijst) throw new Error('Afgebroken: er is intussen een andere lijst geopend.');
+        if (!ja) throw new Error('Geannuleerd. Er is niets gewijzigd.');
+      }
+      const r = voerJoinPlanUit(plan);
+      legPlanVast(log, plan);
+      if (metUpdate) extra = ' ' + bijwerkSamenvatting(plan) + '.' + extra;
       tekst = r.matched + ' van ' + rawRows.length + ' rijen verrijkt.' + (weg.length ? ' Niet meer in de bron: ' + weg.join(', ') + '.' : '');
     }
     registreerKoppeling(log);
