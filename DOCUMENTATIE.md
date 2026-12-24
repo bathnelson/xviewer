@@ -1,4 +1,4 @@
-# Excel Viewer — Technische Documentatie
+# XViewer — Technische Documentatie
 
 ## Overzicht
 
