@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-euefg/Uw34MYQeLXz3Eo6BJtkz7hBcsLcL2hYVZ0GG8=' 'sha256-VMsCGbVLuyx3ehQufd7ExCOISQJm8NPKt1owbDD68gM=' 'sha256-RP3c9XXXHYzghUbqldCVb5K+i4B+MkjkNkylb04Fa/E='; style-src 'unsafe-inline'; img-src data: blob: https://service.pdok.nl https://tile.openstreetmap.org; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-euefg/Uw34MYQeLXz3Eo6BJtkz7hBcsLcL2hYVZ0GG8=' 'sha256-VMsCGbVLuyx3ehQufd7ExCOISQJm8NPKt1owbDD68gM=' 'sha256-THX+UJQAbdpzhs0sUlzi6834dgynPeB7ebuZFi/d08Q='; style-src 'unsafe-inline'; img-src data: blob: https://service.pdok.nl https://tile.openstreetmap.org; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>XViewer &mdash; tabellen en kaarten verkennen</title>
 <script>
@@ -2105,7 +2105,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>XViewer <span class="build-nr" title="Versie van deze viewer">build 17</span></h1>
+    <h1>XViewer <span class="build-nr" title="Versie van deze viewer">build 18</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -9592,7 +9592,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (!columns.length) return m;
     m.velden = {};
     columns.forEach(c => {
-      if (c.derivedAddress) return;
       const cfg = fieldConfig[c.name];
       if (!cfg) return;
       if (c.isRelatie){ // alleen wat de cel toont; de relatie zelf staat onder koppelingen
@@ -9609,6 +9608,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         filter: !!cfg.facet,
         filterType: cfg.facetType
       };
+      if (c.derivedAddress) delete v.kenmerk; // het samengestelde adres maakt de viewer zelf en heeft geen kenmerk
       if (cfg.kenmerkWeergave === false) v.kenmerkWeergave = false;
       if (cfg.customGroup) v.groep = cfg.customGroup;
       if (cfg.groupLevel) v.niveau = cfg.groupLevel;
