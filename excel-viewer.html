@@ -1970,7 +1970,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="dlg-footer">
       <span class="links">
         <button type="button" class="small" id="btnManifestUitInstellingen" title="Vul het manifest aan met de huidige instellingen per kolom">Huidige instellingen erin zetten</button>
-        <button type="button" class="small" id="btnManifestDownload">Downloaden (.inc)</button>
+        <button type="button" class="small" id="btnManifestDownload">Opslaan als bestand...</button>
       </span>
       <button type="button" class="small" data-sluit="manifestDialog">Annuleren</button>
       <button type="button" class="primary" id="btnManifestToepassen">Toepassen</button>
@@ -8194,7 +8194,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   });
   document.getElementById('btnManifestDownload').addEventListener('click', () => {
     try { edNeemJsonOver(); } catch(err){ melding(manifestMelding, err.message, true); return; }
-    downloadManifest(ed.m);
+    downloadManifest(ed.m).then(naam => { if (naam) melding(manifestMelding, 'Opgeslagen als ' + naam + '.'); });
   });
   document.getElementById('btnManifestToepassen').addEventListener('click', () => {
     try { edNeemJsonOver(); } catch(err){ melding(manifestMelding, err.message, true); return; }
@@ -8829,10 +8829,32 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return [];
   }
 
-  function downloadManifest(obj){
+  // Laat waar het kan (Chrome, Edge) map en bestandsnaam kiezen; andere browsers downloaden gewoon.
+  // Geeft de bestandsnaam terug, of null als de gebruiker annuleert.
+  async function downloadManifest(obj){
     const naam = sanitizeBaseName(obj.naam || sourceFileName || 'manifest') || 'manifest';
     // Bewust .inc (JSON-inhoud): .json wordt door sommige beveiliging bij up-/download tegengehouden.
-    downloadBlob(new Blob([JSON.stringify(obj, null, 2) + '\n'], {type: 'text/plain'}), naam + '.manifest.inc');
+    const blob = new Blob([JSON.stringify(obj, null, 2) + '\n'], {type: 'text/plain'});
+    const bestand = naam + '.manifest.inc';
+    if (window.showSaveFilePicker){
+      let doel = null;
+      try {
+        doel = await window.showSaveFilePicker({id: 'xviewer-manifest', suggestedName: bestand, types: [{description: 'Manifest', accept: {'text/plain': ['.inc', '.dat']}}]});
+      } catch(err){
+        if (err && err.name === 'AbortError') return null;
+        // Kiezen mag hier niet (bv. in een ingesloten venster): dan downloaden.
+      }
+      if (doel){
+        try {
+          const schrijver = await doel.createWritable();
+          await schrijver.write(blob);
+          await schrijver.close();
+          return doel.name;
+        } catch(err){ alert('Het manifest kon daar niet worden opgeslagen: ' + err.message); return null; }
+      }
+    }
+    downloadBlob(blob, bestand);
+    return bestand;
   }
 
   // Bouwt een manifest uit het actieve manifest plus de huidige instellingen per kolom, zodat je

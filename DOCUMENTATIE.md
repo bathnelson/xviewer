@@ -13,6 +13,7 @@ Een manifest is JSON in een bestand met extensie `.inc` (ook `.dat` en `.json` w
 - **Laden**: menu Manifest, of het bestand op het startscherm slepen. De browser onthoudt het laatst geladen manifest, inclusief API-sleutels (localStorage). Een manifest dat uit een versleutelde viewer komt, wordt niet onthouden.
 - **Bewerken**: Manifest > Manifest bewerken, zie *Manifest-editor*. Fouten in regexps worden gemeld en het oude manifest blijft dan actief.
 - **Genereren**: Manifest > Opslaan uit huidige instellingen. Dat is het actieve manifest plus `velden`, `weergave` en `koppelingen`.
+- **Opslaan**: in Chrome en Edge kies je zelf de map en de bestandsnaam (`showSaveFilePicker`); andere browsers zetten het bestand bij de downloads.
 - **Inbouwen**: Manifest > Viewer met dit manifest opslaan geeft een lege viewer met het manifest erin (`#embeddedManifest`).
 
 Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze"; `{"patroon": "ID$", "hoofdletters": true}` is wel hoofdlettergevoelig.
