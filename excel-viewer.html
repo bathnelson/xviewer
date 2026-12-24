@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-euefg/Uw34MYQeLXz3Eo6BJtkz7hBcsLcL2hYVZ0GG8=' 'sha256-VMsCGbVLuyx3ehQufd7ExCOISQJm8NPKt1owbDD68gM=' 'sha256-THX+UJQAbdpzhs0sUlzi6834dgynPeB7ebuZFi/d08Q='; style-src 'unsafe-inline'; img-src data: blob: https://service.pdok.nl https://tile.openstreetmap.org; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-euefg/Uw34MYQeLXz3Eo6BJtkz7hBcsLcL2hYVZ0GG8=' 'sha256-VMsCGbVLuyx3ehQufd7ExCOISQJm8NPKt1owbDD68gM=' 'sha256-azCJMW9MOmK7hPli9ccXngK4w9R1yon84OMJ8tGxHEA='; style-src 'unsafe-inline'; img-src data: blob: https://service.pdok.nl https://tile.openstreetmap.org; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>XViewer &mdash; tabellen en kaarten verkennen</title>
 <script>
@@ -1806,6 +1806,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
   #manifestVorm > h4:first-child{margin-top:0;border-top:none;padding-top:0;}
   #manifestDialog .dlg-body{flex:1;}
   .ed-kleur{white-space:nowrap;}
+  .kleur-knop{width:34px;height:24px;padding:0;border:1px solid rgba(0,0,0,.25);border-radius:6px;cursor:pointer;vertical-align:middle;}
+  .ed-kleur .buiten-palet{display:block;font-size:11px;color:var(--text-muted);}
+  #kleurPalet{display:none;position:fixed;z-index:10000;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px 12px;}
+  #kleurPalet.visible{display:block;}
+  #kleurPalet .rij{display:grid;grid-template-columns:repeat(12,24px);gap:4px;margin-bottom:4px;}
+  #kleurPalet button{width:24px;height:24px;padding:0;border:1px solid rgba(0,0,0,.18);border-radius:5px;cursor:pointer;font-size:12px;line-height:1;}
+  #kleurPalet button:hover,#kleurPalet button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  #kleurPalet button.gekozen{outline:2px solid #1b1f24;outline-offset:1px;}
   .ed-twee{display:grid;grid-template-columns:210px minmax(0,1fr);gap:18px;align-items:start;}
   .ed-lijst{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;}
   .ed-lijst > button{display:flex;justify-content:space-between;gap:6px;text-align:left;border:none;background:none;padding:6px 8px;border-radius:6px;font-size:13px;overflow-wrap:anywhere;}
@@ -2049,6 +2057,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     </div>
   </div>
 </div>
+<div id="kleurPalet" role="dialog" aria-label="Kleur kiezen"></div>
 <div class="row-detail-overlay" id="koppelDialog">
   <div class="row-detail-card dlg-wide">
     <div class="row-detail-header">
@@ -2105,7 +2114,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>XViewer <span class="build-nr" title="Versie van deze viewer">build 18</span></h1>
+    <h1>XViewer <span class="build-nr" title="Versie van deze viewer">build 19</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -9102,7 +9111,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   const lijstKant = (tab, items, knoppen) => `<div class="ed-lijst">${items.map(([k, l, n]) => `<button type="button" data-kiesitem="${escapeAttr(k)}" class="${ed.kies[tab] === k ? 'active' : ''}"><span>${escapeHtml(l)}</span>${n !== undefined ? `<small data-aantal="${escapeAttr(k)}">${n}</small>` : ''}</button>`).join('')}<div class="ed-lijst-knoppen">${knoppen}</div></div>`;
   const kiesGeldig = (tab, sleutels) => { if (!sleutels.includes(ed.kies[tab])) ed.kies[tab] = sleutels[0]; return ed.kies[tab]; };
-  const KLEUREN = ['#1565C0', '#2E7D32', '#C62828', '#F9A825', '#6A1B9A', '#EF6C00', '#00838F', '#AD1457', '#5D4037', '#546E7A', '#9E9D24', '#283593'];
+  // Eén vast palet voor labels en klassen: twaalf kleuren in vier sterktes, plus de kleuren van het energielabel.
+  const PALET_NAMEN = ['rood', 'oranje', 'geel', 'limoen', 'groen', 'turquoise', 'blauw', 'indigo', 'paars', 'roze', 'bruin', 'grijs'];
+  const PALET = [
+    ['donker', ['#b71c1c', '#e65100', '#f57f17', '#827717', '#1b5e20', '#006064', '#0d47a1', '#1a237e', '#4a148c', '#880e4f', '#3e2723', '#263238']],
+    ['', ['#c62828', '#ef6c00', '#f9a825', '#9e9d24', '#2e7d32', '#00838f', '#1565c0', '#283593', '#6a1b9a', '#ad1457', '#5d4037', '#546e7a']],
+    ['helder', ['#ef5350', '#ffa726', '#ffee58', '#d4e157', '#66bb6a', '#26c6da', '#42a5f5', '#5c6bc0', '#ab47bc', '#ec407a', '#8d6e63', '#9e9e9e']],
+    ['licht', ['#ffcdd2', '#ffe0b2', '#fff9c4', '#f0f4c3', '#c8e6c9', '#b2ebf2', '#bbdefb', '#c5cae9', '#e1bee7', '#f8bbd0', '#d7ccc8', '#cfd8dc']]
+  ];
+  const PALET_ENERGIE = [['A++++', '#00843d'], ['A+++', '#009645'], ['A++', '#00a651'], ['A+', '#2ead4b'], ['A', '#4caf50'], ['B', '#8bc34a'], ['C', '#cddc39'], ['D', '#ffeb3b'], ['E', '#ffb300'], ['F', '#fb8c00'], ['G', '#e53935']];
+  const PALET_ALLES = new Set([...PALET.flatMap(x => x[1]), ...PALET_ENERGIE.map(x => x[1])]);
+  // Volgorde voor nieuwe labels: kleuren die naast elkaar goed te onderscheiden zijn.
+  const KLEUREN = [6, 4, 0, 2, 8, 1, 5, 9, 10, 11, 3, 7].map(i => PALET[1][1][i]);
   const kleurHex = (k, anders) => {
     const s = String(k || '').trim();
     if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
@@ -9113,7 +9133,77 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#1b1f24' : '#ffffff';
   }
 
-  const kleurInvoer = (pad, o) => `<input type="color" ${pAttr([...pad, 'achtergrond'])} data-contrast="1" value="${kleurHex(o.achtergrond, '#888888')}" title="Achtergrond"><input type="color" ${pAttr([...pad, 'tekstkleur'])} value="${kleurHex(o.tekstkleur, '#ffffff')}" title="Tekstkleur">`;
+  const kleurInvoer = (pad, o) => {
+    const bg = kleurHex(o.achtergrond, null);
+    return `<button type="button" class="kleur-knop" data-kleur="${escapeAttr(JSON.stringify(pad))}" style="background:${bg || '#888888'};" title="Kleur kiezen" aria-label="Kleur kiezen" aria-haspopup="true"></button>${bg && PALET_ALLES.has(bg) ? '' : '<span class="buiten-palet">' + (o.achtergrond ? 'eigen kleur' : 'geen kleur') + '</span>'}`;
+  };
+  // Alle labels en klassen met een kleur van het gekozen kenmerk.
+  const kleurDragers = (key) => {
+    const k = ed.m.kenmerken[key] || {}, w = k.weergave || {};
+    return [...(Array.isArray(w.badges) ? w.badges : []), ...(w.soort === 'klasse' && Array.isArray(k.klassen) ? k.klassen : [])];
+  };
+  const buitenPalet = (key) => kleurDragers(key).filter(o => o.achtergrond && !PALET_ALLES.has(kleurHex(o.achtergrond, '')));
+  const naarPaletKnop = (key) => buitenPalet(key).length ? doeKnop('naarpalet', key, 'Eigen kleuren omzetten naar palet', 'Vervangt elke kleur die niet in het palet staat door de kleur die er het meest op lijkt', 'data-naarpalet="1"') : '';
+  // Dichtstbijzijnde kleur uit het palet die nog niet gebruikt is, zodat twee labels nooit dezelfde kleur krijgen.
+  function dichtstbijInPalet(hex, bezet){
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const a = rgb(hex);
+    const afstand = h => { const b = rgb(h), m = (a[0] + b[0]) / 2; return (2 + m / 256) * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + (2 + (255 - m) / 256) * (a[2] - b[2]) ** 2; };
+    const vrij = PALET.flatMap(x => x[1]).filter(h => !bezet.has(h));
+    return vrij.sort((x, y) => afstand(x) - afstand(y))[0] || hex;
+  }
+  const kleurPalet = document.getElementById('kleurPalet');
+  let kleurPaletVoor = null; // de knop waarvoor het palet open staat
+  function sluitPalet(focus){
+    if (!kleurPaletVoor) return;
+    kleurPalet.classList.remove('visible');
+    if (focus && kleurPaletVoor.isConnected) kleurPaletVoor.focus();
+    kleurPaletVoor = null;
+  }
+  function openPalet(knop){
+    const o = edHaal(JSON.parse(knop.getAttribute('data-kleur'))) || {}, nu = kleurHex(o.achtergrond, '');
+    const bezet = new Set(kleurDragers(ed.kies.kenmerken).filter(x => x !== o).map(x => kleurHex(x.achtergrond, '')));
+    const vak = (hex, naam) => `<button type="button" data-hex="${hex}" class="${hex === nu ? 'gekozen' : ''}" style="background:${hex};color:${leesbareTekstkleur(hex)};" title="${escapeAttr(naam + (bezet.has(hex) ? ' (al gebruikt)' : ''))}" aria-label="${escapeAttr(naam)}">${bezet.has(hex) ? '&bull;' : ''}</button>`;
+    kleurPalet.innerHTML = PALET.map(([sterkte, kl]) => `<div class="rij">${kl.map((h, i) => vak(h, (sterkte ? sterkte + ' ' : '') + PALET_NAMEN[i])).join('')}</div>`).join('') +
+      `<div class="dlg-hint">Energielabel A++++ t/m G</div><div class="rij">${PALET_ENERGIE.map(([n, h]) => vak(h, 'label ' + n)).join('')}</div>
+      <div class="dlg-hint">&bull; = al gebruikt bij dit kenmerk. De tekstkleur kiest de viewer zelf.</div>`;
+    kleurPaletVoor = knop;
+    kleurPalet.classList.add('visible');
+    plaatsPalet();
+    (kleurPalet.querySelector('.gekozen') || kleurPalet.querySelector('button')).focus({preventScroll: true});
+  }
+  // Onder de knop, of erboven als daar geen ruimte is. Schuift mee met scrollen; is de knop uit beeld, dan sluit het palet.
+  function plaatsPalet(){
+    if (!kleurPaletVoor) return;
+    const k = kleurPaletVoor.getBoundingClientRect(), v = kleurPalet.getBoundingClientRect();
+    kleurPalet.style.left = Math.max(8, Math.min(k.left, innerWidth - v.width - 8)) + 'px';
+    kleurPalet.style.top = (k.bottom + 4 + v.height > innerHeight - 8 ? Math.max(8, k.top - v.height - 4) : k.bottom + 4) + 'px';
+    const kader = edBody.parentElement.getBoundingClientRect();
+    if (!kleurPaletVoor.isConnected || k.bottom < kader.top || k.top > kader.bottom) sluitPalet();
+  }
+  kleurPalet.addEventListener('click', e => {
+    const b = e.target.closest('[data-hex]');
+    if (!b || !kleurPaletVoor) return;
+    const knop = kleurPaletVoor, pad = JSON.parse(knop.getAttribute('data-kleur')), hex = b.getAttribute('data-hex');
+    edZet([...pad, 'achtergrond'], hex);
+    edZet([...pad, 'tekstkleur'], leesbareTekstkleur(hex));
+    knop.style.background = hex;
+    const uitleg = knop.parentElement.querySelector('.buiten-palet');
+    if (uitleg) uitleg.remove();
+    const naarPalet = edBody.querySelector('[data-naarpalet]');
+    if (naarPalet && !buitenPalet(ed.kies.kenmerken).length) naarPalet.remove();
+    sluitPalet(true);
+    planEditorVoorbeeld();
+  });
+  document.addEventListener('mousedown', e => { if (kleurPaletVoor && !kleurPalet.contains(e.target) && !kleurPaletVoor.contains(e.target)) sluitPalet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && kleurPaletVoor){ e.stopPropagation(); sluitPalet(true); } }, true);
+  edBody.addEventListener('click', e => {
+    const k = e.target.closest('[data-kleur]');
+    if (!k) return;
+    if (kleurPaletVoor === k) sluitPalet(); else openPalet(k);
+  });
+  document.addEventListener('scroll', plaatsPalet, true);
+  window.addEventListener('resize', plaatsPalet);
   // De i-de kleur uit het palet, met een leesbare tekstkleur erbij.
   const paletKleur = (i) => { const bg = KLEUREN[i % KLEUREN.length].toLowerCase(); return {achtergrond: bg, tekstkleur: leesbareTekstkleur(bg)}; };
 
@@ -9145,7 +9235,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       };
       const weergaveDeel = w.soort === 'badge' ? `<table class="ed-tabel"><thead><tr><th colspan="2">Waarde</th><th>Tekst</th><th>Kleur</th><th>Uitleg</th><th>Zo ziet het eruit</th><th></th></tr></thead><tbody>${badges.map(badgeRij).join('')}</tbody></table>
           ${doeKnop('badgebij', p, '+ label')} ${doeKnop('badgesuitdata', p, 'Waarden uit de lijst toevoegen', 'Voegt de waarden toe die in de herkende kolommen staan en nog geen label hebben', rawRows.length ? '' : 'disabled')}
-          <div class="dlg-hint">Het eerste label dat past, telt.</div>`
+          ${naarPaletKnop(key)}<div class="dlg-hint">Het eerste label dat past, telt.</div>`
         : w.soort === 'klasse' ? `<div class="dlg-hint">De tekst en kleur van elk label stel je hieronder per klasse in.</div>${inVink([...p, 'weergave', 'getal'], 'Het getal achter het label tonen', true)}`
         : w.soort === 'link' ? veld('Adres', inTekst([...p, 'weergave', 'url'], 'https://voorbeeld.nl/zoek?id={waarde}'), 'De waarde komt op de plek van {waarde}.' + ((w.toevoegingen || []).length ? ' Dit kenmerk heeft ook toevoegingen die van een andere kolom afhangen; die staan op het tabblad JSON.' : ''))
         : w.soort === 'valuta' ? veld('Valuta', inTekst([...p, 'weergave', 'valuta'], 'EUR'))
@@ -9164,7 +9254,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <h4>Klassen</h4>
         ${klassen.length ? `<table class="ed-tabel"><thead><tr><th>Klasse</th><th>Van</th><th>Tot en met</th>${w.soort === 'klasse' ? '<th>Kleur</th><th>Zo ziet het eruit</th>' : ''}<th>Uitleg</th><th></th></tr></thead><tbody>${klassen.map((kl, n) => { const kp = [...p, 'klassen', n];
           return `<tr data-klasse="${n}"><td>${inTekst([...kp, 'label'], 'bv. Voor 1945')}</td><td>${inGetal([...kp, 'min'], 'geen')}</td><td>${inGetal([...kp, 'max'], 'geen')}</td>${w.soort === 'klasse' ? `<td class="ed-kleur">${kleurInvoer(kp, kl)}</td><td class="b-voorbeeld"></td>` : ''}<td>${inTekst([...kp, 'omschrijving'])}</td><td class="ed-knoppen">${schuifKnoppen('Klasse', [...p, 'klassen'], n, klassen.length)}</td></tr>`; }).join('')}</tbody></table>` : ''}
-        ${doeKnop('klassebij', p, '+ klasse')}
+        ${doeKnop('klassebij', p, '+ klasse')} ${w.soort === 'klasse' ? naarPaletKnop(key) : ''}
         <details ${ed.meer ? 'open' : ''} data-meer="1"><summary>Meer instellingen</summary>
           ${veld('Alleen bij type', inKeuze([...p, 'type'], [['', 'alle'], ['tekst', 'tekst'], ['getal', 'getal'], ['datum', 'datum']]))}
           ${veld('Minstens één waarde', regelsHtml([...p, 'waardeVereist']), 'Extra eis bij herkennen aan de waarden: minstens één waarde moet hierop passen.')}
@@ -9347,11 +9437,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
       edZorgVoorLijst(pad);
       edZet(pad, w);
       if (pad[2] === 'codes' && pad.length === 4 && !Object.keys(edHaal(pad.slice(0, 3))).length) edZet(pad.slice(0, 3), undefined);
-      if (el.hasAttribute('data-contrast')){
-        const fg = leesbareTekstkleur(el.value);
-        edZet([...pad.slice(0, -1), 'tekstkleur'], fg);
-        el.nextElementSibling.value = fg;
-      }
       if (el.hasAttribute('data-kenmerknaam') || el.hasAttribute('data-lijstnaam')){
         const sp = edBody.querySelector('.ed-lijst button.active span');
         if (sp) sp.textContent = el.value || ed.kies[ed.tab];
@@ -9459,6 +9544,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (!Array.isArray(w.badges)) w.badges = [];
       nieuw.slice(0, 25).forEach(x => { w.badges.push(Object.assign({waarde: x.s}, paletKleur(w.badges.length))); });
       if (nieuw.length > 25) setTimeout(() => melding(manifestMelding, 'De 25 meest voorkomende waarden zijn toegevoegd; er zijn er nog ' + (nieuw.length - 25) + '.'));
+    },
+    naarpalet: (key) => {
+      const bezet = new Set(kleurDragers(key).map(o => kleurHex(o.achtergrond, '')));
+      buitenPalet(key).forEach(o => {
+        const hex = dichtstbijInPalet(kleurHex(o.achtergrond, '#888888'), bezet);
+        bezet.add(hex);
+        o.achtergrond = hex;
+        o.tekstkleur = leesbareTekstkleur(hex);
+      });
     },
     klassebij: (p) => {
       const k = ed.m.kenmerken[p[1]];

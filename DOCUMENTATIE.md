@@ -50,6 +50,8 @@ Formulieren voor kenmerken, kolomregels, bronnen en databestanden, plus een tabb
 - Bij Databestanden leest "Uit een bestand lezen" de variabelen en veldnamen in. Voorbeeldwaarden komen niet in het manifest.
 - Toepassen behoudt de keuzes per kolom (`pasManifestToeMetBehoud`): een kolom verandert alleen mee waar de standaardinstelling verandert en je die nog had. Wijzig je `velden` of `weergave` in de JSON, dan gelden die en worden alle kolommen opnieuw ingesteld.
 
+De kleur van een label of klasse kies je uit een vast palet (`PALET`: twaalf kleuren in vier sterktes, plus de energielabelkleuren). De tekstkleur volgt vanzelf. Een kleur in het manifest die niet in het palet staat, blijft werken en heet in de editor "eigen kleur"; met één knop zet je die per kenmerk om naar de kleur die er het meest op lijkt. Andere kleuren kunnen nog via het tabblad JSON.
+
 ### JavaScript en JSON
 
 Bestanden met `const NAAM = [...]` of `const NAAM = {"sleutel": {...}}` (`.js`, `.inc`, `.dat`, `.txt`) en gewone JSON zijn te openen en te koppelen. De code wordt niet uitgevoerd: `leesJsWaarden` leest alleen letterlijke waarden en slaat functies en berekeningen over. Staan er meer tabellen in een bestand, dan kies je er een.
