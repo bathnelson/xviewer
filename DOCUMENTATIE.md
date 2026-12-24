@@ -1,4 +1,4 @@
-# Excel Viewer — Technische Documentatie
+# XViewer — Technische Documentatie
 
 ## Overzicht
 
@@ -71,9 +71,10 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 ## Koppelen en kaart
 
 - **Bestand koppelen**: kies een of meer sleutelparen (kolom in de lijst = kolom in het bestand) en daarna: join in de lijst, relatie, of rijen toevoegen. Hoofdletters, spaties en voorloopnullen tellen niet mee. Een join neemt bij meer matches de eerste. Met Alles en Niets vink je alle mee te nemen kolommen in één keer aan of uit.
+- **Koppelen op ligging** (`maakZoeker`, `liggingIndex`): heeft het bestand of de kaartlaag geometrie, dan kan een join of relatie ook op ligging, vastgelegd als `ligging: {"afstand": meters}` in plaats van `sleutels`. Afstand 0: een punt in het pand uit de lijst ligt in het vlak, of andersom. Buurpanden die alleen een muur delen, tellen dan niet mee. Groter dan 0: alles binnen die afstand, dichtstbijzijnde eerst. De lijst heeft locaties nodig; ontbreken die, dan haalt "Locaties ophalen uit de BAG" ze op (`haalBagLocaties`, vastgelegd als koppeling met `alleenLocatie`). Staat een toevoeging niet in de BAG, dan telt een ander adres op hetzelfde huisnummer.
 - **Relatie**: de rijen blijven apart. De lijst krijgt een aantalkolom; een klik daarop of het detailvenster toont de gekoppelde rijen, één rij als formulier en meer rijen als tabel. Spatie of Esc sluit alles. Beheer via Koppelen > Relaties beheren.
 - **Opnieuw uitvoeren** (`voerKoppelingUit`): elke koppeling wordt vastgelegd in `koppelingen`. Opent een nieuw bestand, dan staat bovenaan het configuratiescherm "Koppelingen uitvoeren (n)". BAG en WFS gaan vanzelf, na elkaar; een bestand kies je zelf. Op een lijst waar de koppeling al op is uitgevoerd, worden de kolommen of relatie ververst. `lijstPatroon` naast `lijst` in een sleutel is een regexp voor als de kolom anders heet.
-- **BAG**: via de WFS van PDOK, op pand- of verblijfsobject-ID of op postcode + huisnummer. Nummeraanduiding-ID's staan niet in die WFS.
+- **BAG**: via de WFS van PDOK, op pand- of verblijfsobject-ID of op postcode + huisnummer. Nummeraanduiding-ID's staan niet in die WFS. De velden `lat`, `lon`, `rd_x` en `rd_y` rekent de viewer zelf uit de geometrie; bij een pand is dat een punt in het pand (RD ongeveer 1 m nauwkeurig).
 - **Kaartlaag (WFS)**: alles tot een maximum, binnen het kaartbeeld, of alleen wat bij de lijst hoort. De server moet GeoJSON leveren en CORS toestaan.
 - **GeoJSON**: openen, koppelen en exporteren. RD-coördinaten worden omgerekend (ongeveer 1 m nauwkeurig). Geometrie hangt als `__geom` aan de rij en telt niet als kolom.
 - **Kaart** (Leaflet 1.9.4, inline): Lijst / Beide / Kaart, volgt de filters, maximaal 20.000 objecten. Onder zoomniveau 15 staan vlakken als punt.
@@ -211,6 +212,7 @@ Facetten tonen **live tellingen** die meebewegen met andere actieve filters (cro
 
 ### Paginering
 - Standaard 50 rijen per pagina (`PAGE_SIZE`)
+- Sorteren bij groepering sorteert ook de groepen zelf, op de waarde die de groepsrij toont (gedeelde waarde of gemiddelde). "Gemengd" en leeg staan achteraan. Een klik op de kop "Aantal" sorteert op groepsgrootte
 - Aparte paginering voor platte en gegroepeerde weergave
 - De kolom "Aantal" bij groeperen kan uit via het menu Kolommen; het aantal staat dan achter de groepsnaam
 - "Alles uitklappen" / "Alles inklappen" knoppen bij groepering
