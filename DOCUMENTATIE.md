@@ -50,6 +50,8 @@ Formulieren voor kenmerken, kolomregels, bronnen en databestanden, plus een tabb
 - Bij Databestanden leest "Uit een bestand lezen" de variabelen en veldnamen in. Voorbeeldwaarden komen niet in het manifest.
 - Toepassen behoudt de keuzes per kolom (`pasManifestToeMetBehoud`): een kolom verandert alleen mee waar de standaardinstelling verandert en je die nog had. Wijzig je `velden` of `weergave` in de JSON, dan gelden die en worden alle kolommen opnieuw ingesteld.
 
+De kleur van een label of klasse kies je uit een vast palet (`PALET`: twaalf kleuren in vier sterktes, plus de energielabelkleuren). De tekstkleur volgt vanzelf. Een kleur in het manifest die niet in het palet staat, blijft werken en heet in de editor "eigen kleur"; met één knop zet je die per kenmerk om naar de kleur die er het meest op lijkt. Andere kleuren kunnen nog via het tabblad JSON.
+
 ### JavaScript en JSON
 
 Bestanden met `const NAAM = [...]` of `const NAAM = {"sleutel": {...}}` (`.js`, `.inc`, `.dat`, `.txt`) en gewone JSON zijn te openen en te koppelen. De code wordt niet uitgevoerd: `leesJsWaarden` leest alleen letterlijke waarden en slaat functies en berekeningen over. Staan er meer tabellen in een bestand, dan kies je er een.
@@ -71,6 +73,7 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 ## Koppelen en kaart
 
 - **Bestand koppelen**: kies een of meer sleutelparen (kolom in de lijst = kolom in het bestand) en daarna: join in de lijst, relatie, of rijen toevoegen. Hoofdletters, spaties en voorloopnullen tellen niet mee. Een join neemt bij meer matches de eerste. Met Alles en Niets vink je alle mee te nemen kolommen in één keer aan of uit.
+- **Bijwerken** (`maakJoinPlan`, `voerJoinPlanUit`): een kolom die al in de lijst staat, wordt standaard bijgewerkt in plaats van verdubbeld. Lege velden worden aangevuld; een leeg veld in het bestand wist nooit iets. Verschilt alleen de schrijfwijze (hoofdletters, spaties, voorloopnullen, getal of tekst), dan telt de waarde als gelijk. Vooraf toont een rapport per kolom en per waarde wat er verandert; daar kies je welke nieuwe waarden je overneemt. Het rapport is op te slaan als Excel en blijft tot je een andere lijst opent onder Koppelen > Laatste updaterapport staan. In de koppeling staat dit als `bijwerken: true`, met in `alleenAanvullen` de kolommen waar de oude waarde bij een verschil blijft. Bij een kaartlaag en de BAG staan gelijke kolommen eerst uit, omdat namen als "naam" en "id" daar vaak iets anders betekenen.
 - **Koppelen op ligging** (`maakZoeker`, `liggingIndex`): heeft het bestand of de kaartlaag geometrie, dan kan een join of relatie ook op ligging, vastgelegd als `ligging: {"afstand": meters}` in plaats van `sleutels`. Afstand 0: een punt in het pand uit de lijst ligt in het vlak, of andersom. Buurpanden die alleen een muur delen, tellen dan niet mee. Groter dan 0: alles binnen die afstand, dichtstbijzijnde eerst. De lijst heeft locaties nodig; ontbreken die, dan haalt "Locaties ophalen uit de BAG" ze op (`haalBagLocaties`, vastgelegd als koppeling met `alleenLocatie`). Staat een toevoeging niet in de BAG, dan telt een ander adres op hetzelfde huisnummer.
 - **Relatie**: de rijen blijven apart. De lijst krijgt een aantalkolom; een klik daarop of het detailvenster toont de gekoppelde rijen, één rij als formulier en meer rijen als tabel. Spatie of Esc sluit alles. Beheer via Koppelen > Relaties beheren.
 - **Opnieuw uitvoeren** (`voerKoppelingUit`): elke koppeling wordt vastgelegd in `koppelingen`. Opent een nieuw bestand, dan staat bovenaan het configuratiescherm "Koppelingen uitvoeren (n)". BAG en WFS gaan vanzelf, na elkaar; een bestand kies je zelf. Op een lijst waar de koppeling al op is uitgevoerd, worden de kolommen of relatie ververst. `lijstPatroon` naast `lijst` in een sleutel is een regexp voor als de kolom anders heet.
@@ -137,7 +140,7 @@ Het bestand is ~1,5 MB doordat **SheetJS/xlsx.js** en **Leaflet** inline staan. 
 - Leest het bestand via `FileReader.readAsArrayBuffer`
 - Parst met `XLSX.read()` (SheetJS) naar een workbook, via `readWorkbookBytes`
 - **CSV-tekenset**: CSV's worden eerst zelf gedecodeerd — UTF-8 als dat geldig is, anders Windows-1252 (oudere Excel-export) — zodat accenten (é, ë, ï) goed doorkomen, ook zonder BOM
-- **CSV-waarden**: getallen en datums worden Nederlands gelezen (`1.234,5`, `31-12-2024`, ook `2024-12-31`); de decimale komma of punt wordt per kolom bepaald. Cijferreeksen met een nul vooraan of van meer dan 15 cijfers blijven tekst
+- **CSV-waarden**: getallen en datums worden Nederlands gelezen (`1.234,5`, `31-12-2024`, ook `2024-12-31`); de decimale komma of punt wordt per kolom bepaald. Een kolom met cijferreeksen met een nul vooraan of van meer dan 15 cijfers (KvK-nummers, BAG-ID's) blijft tekst
 - Bij meerdere tabbladen: sheet-picker
 - Ondersteunt **verticale tabellen** (veldnamen in kolom A) via `transposeMatrix()`
 - Automatische **header-detectie** (`findHeaderRowIndex`): van de regels die op kolomkoppen lijken, wint die met de meeste gevulde cellen. Zo worden lege regels, titels en uitlegregels boven de eigenlijke header overgeslagen
