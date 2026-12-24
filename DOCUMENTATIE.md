@@ -70,7 +70,7 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 
 ## Koppelen en kaart
 
-- **Bestand koppelen**: kies een of meer sleutelparen (kolom in de lijst = kolom in het bestand) en daarna: join in de lijst, relatie, of rijen toevoegen. Hoofdletters, spaties en voorloopnullen tellen niet mee. Een join neemt bij meer matches de eerste.
+- **Bestand koppelen**: kies een of meer sleutelparen (kolom in de lijst = kolom in het bestand) en daarna: join in de lijst, relatie, of rijen toevoegen. Hoofdletters, spaties en voorloopnullen tellen niet mee. Een join neemt bij meer matches de eerste. Met Alles en Niets vink je alle mee te nemen kolommen in één keer aan of uit.
 - **Relatie**: de rijen blijven apart. De lijst krijgt een aantalkolom; een klik daarop of het detailvenster toont de gekoppelde rijen, één rij als formulier en meer rijen als tabel. Spatie of Esc sluit alles. Beheer via Koppelen > Relaties beheren.
 - **Opnieuw uitvoeren** (`voerKoppelingUit`): elke koppeling wordt vastgelegd in `koppelingen`. Opent een nieuw bestand, dan staat bovenaan het configuratiescherm "Koppelingen uitvoeren (n)". BAG en WFS gaan vanzelf, na elkaar; een bestand kies je zelf. Op een lijst waar de koppeling al op is uitgevoerd, worden de kolommen of relatie ververst. `lijstPatroon` naast `lijst` in een sleutel is een regexp voor als de kolom anders heet.
 - **BAG**: via de WFS van PDOK, op pand- of verblijfsobject-ID of op postcode + huisnummer. Nummeraanduiding-ID's staan niet in die WFS.

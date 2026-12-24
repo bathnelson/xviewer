@@ -2085,7 +2085,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 12</span></h1>
+    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 13</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -4862,6 +4862,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <label class="keuze"><input type="radio" name="mergeMode" value="append"><span><strong>Rijen toevoegen</strong><small>De rijen komen onder de lijst. Identieke rijen worden overgeslagen. Geen sleutel nodig.</small></span></label>
       <div id="koppelJoinOpties">
         <label class="blok">Welke kolommen meenemen</label>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><button type="button" class="small" id="btnKolommenAlles">Alles</button><button type="button" class="small" id="btnKolommenNiets">Niets</button><span class="muted-note" id="kolommenTelling"></span></div>
         <div class="kolom-vinkjes">${importVelden.map(n => `<label><input type="checkbox" class="kv" value="${escapeAttr(n)}" ${nieuweKol.includes(n) ? 'checked' : ''}> ${escapeHtml(n)}${nieuweKol.includes(n) ? '' : ' <span class="badge-rest">(staat al in de lijst)</span>'}</label>`).join('')}</div>
         <label class="blok">Voorvoegsel voor de nieuwe kolomnamen (mag leeg)</label>
         <input type="text" id="koppelPrefix" value="${escapeAttr(k.prefix || '')}" placeholder="bv. BAG ">
@@ -4900,6 +4901,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       mergeDialogBody.querySelector(`input[name="mergeMode"][value="${modus}"]`).checked = true;
       werkStatBij();
     };
+    const vinkjes = [...mergeDialogBody.querySelectorAll('.kv')];
+    const telKolommen = () => { mergeDialogBody.querySelector('#kolommenTelling').textContent = vinkjes.filter(v => v.checked).length + ' van ' + vinkjes.length + ' gekozen'; };
+    const zetKolommen = (aan) => { vinkjes.forEach(v => { v.checked = aan; }); telKolommen(); };
+    mergeDialogBody.querySelector('#btnKolommenAlles').addEventListener('click', () => zetKolommen(true));
+    mergeDialogBody.querySelector('#btnKolommenNiets').addEventListener('click', () => zetKolommen(false));
+    mergeDialogBody.querySelector('.kolom-vinkjes').addEventListener('change', telKolommen);
+    telKolommen();
     parenEl.addEventListener('change', werkStatBij);
     parenEl.addEventListener('click', e => {
       if (e.target.classList.contains('sp-weg')){ e.target.closest('.sleutel-paar').remove(); werkStatBij(); }
