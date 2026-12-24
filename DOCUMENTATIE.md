@@ -97,9 +97,18 @@ Een **relatie** toont in de lijst standaard het aantal gekoppelde rijen. Op het 
 
 Een keuze bij Opslaan als HTML (`payload.beperkt`, `body.beperkt`). De ontvanger kan zoeken, filteren, bewaarde weergaven kiezen, exporteren, kolommen aanpassen en bestanden, BAG en WFS koppelen. Elementen met de klasse `alleen-volledig` zijn dan verborgen. Dit is geen beveiliging: data en manifest zitten in het bestand, tenzij versleuteld.
 
+## Veiligheid en privacy
+- **Geen eigen kennis of data.** De viewer bevat geen gegevens of veldnamen van een organisatie; die staan in het manifest.
+- **Geen externe bestanden.** SheetJS 0.20.3 (van cdn.sheetjs.com; de versie op npm is verouderd en heeft bekende lekken) en Leaflet 1.9.4 zitten in het HTML-bestand. Bij het openen wordt niets van internet gehaald.
+- **Netwerkverkeer** is er alleen voor kaartbeelden (PDOK, of OpenStreetMap als je dat kiest) en voor BAG en kaartlagen die je koppelt. Kaartbeelden verraden welk gebied je bekijkt; koppelen stuurt de sleutels of het gebied naar de bron. Alleen https, zonder cookies en zonder verwijzend adres.
+- **Content-Security-Policy.** De browser voert alleen de drie ingebouwde scripts uit, herkend aan hun controlegetal. Draai daarom na elke wijziging aan een script `python3 csp-bijwerken.py`; `--controle` meldt of het klopt. Ook een opgeslagen viewer heeft deze bescherming.
+- **CSV.** Tekst die Excel als formule zou uitvoeren, krijgt een apostrof ervoor.
+- **Opgeslagen HTML en export** bevatten ook verborgen kolommen; opgeslagen HTML bevat ook weggefilterde rijen.
+- **Browseropslag.** Alleen het manifest (met eventuele API-sleutels) wordt onthouden, in `localStorage`. Andere pagina's op hetzelfde webadres kunnen daarbij. Manifest > Neutraal wist het.
+
 ## Versleuteld opslaan
 
-Bij Opslaan als HTML kunnen het manifest en de data met een wachtwoord worden versleuteld (PBKDF2-SHA256, 250.000 iteraties, AES-GCM-256). Een kwijtgeraakt wachtwoord is niet te herstellen. Wie het wachtwoord heeft, kan ook de API-sleutels zien.
+Bij Opslaan als HTML kunnen het manifest en de data met een wachtwoord worden versleuteld (PBKDF2-SHA256, 600.000 iteraties, AES-GCM-256). Een kwijtgeraakt wachtwoord is niet te herstellen. Wie het wachtwoord heeft, kan ook de API-sleutels zien.
 
 ## Architectuur
 
@@ -112,7 +121,7 @@ excel-viewer.html
 ```
 
 ### Bestandsgrootte
-Het bestand is ~1,4 MB doordat **SheetJS/xlsx.js** en **Leaflet** inline staan. Dit maakt het bestand volledig zelfstandig — geen CDN of externe dependencies.
+Het bestand is ~1,5 MB doordat **SheetJS/xlsx.js** en **Leaflet** inline staan. Dit maakt het bestand volledig zelfstandig — geen CDN of externe dependencies.
 
 ## Drie schermen (flow)
 
@@ -128,6 +137,7 @@ Het bestand is ~1,4 MB doordat **SheetJS/xlsx.js** en **Leaflet** inline staan. 
 - Leest het bestand via `FileReader.readAsArrayBuffer`
 - Parst met `XLSX.read()` (SheetJS) naar een workbook, via `readWorkbookBytes`
 - **CSV-tekenset**: CSV's worden eerst zelf gedecodeerd — UTF-8 als dat geldig is, anders Windows-1252 (oudere Excel-export) — zodat accenten (é, ë, ï) goed doorkomen, ook zonder BOM
+- **CSV-waarden**: getallen en datums worden Nederlands gelezen (`1.234,5`, `31-12-2024`, ook `2024-12-31`); de decimale komma of punt wordt per kolom bepaald. Cijferreeksen met een nul vooraan of van meer dan 15 cijfers blijven tekst
 - Bij meerdere tabbladen: sheet-picker
 - Ondersteunt **verticale tabellen** (veldnamen in kolom A) via `transposeMatrix()`
 - Automatische **header-detectie** (`findHeaderRowIndex`): van de regels die op kolomkoppen lijken, wint die met de meeste gevulde cellen. Zo worden lege regels, titels en uitlegregels boven de eigenlijke header overgeslagen
@@ -191,7 +201,7 @@ Facetten tonen **live tellingen** die meebewegen met andere actieve filters (cro
 - Gesorteerde resultaten worden gecached (`sortedRowsCache`)
 
 ### Rij-groepering (`buildRowTree`, `renderGroupedRows`)
-- Max 3 niveaus hiearchische groepering (bv. VvE → gemeente → blok)
+- Max 3 niveaus hiearchische groepering (bv. plaats → straat → blok)
 - Uitklapbare boomstructuur met `+`/`−` toggles
 - Aggregatiekolom: toont `Aantal` per groep, plus gemiddeld energielabel als van toepassing
 - Progress-overlay bij grote groepen (>400 rijen)
@@ -236,7 +246,7 @@ Slaat een complete kopie van de pagina op (`PRISTINE_HTML`, vastgelegd bij laden
 
 ## Export (`exportAs`)
 - **XLSX**: maakt nieuw workbook via SheetJS
-- **CSV**: met UTF-8 BOM (zodat Excel NL-tekens goed leest)
+- **CSV**: met UTF-8 BOM (zodat Excel NL-tekens goed leest); datums als `jjjj-mm-dd`
 - **JSON**: pretty-printed
 - **GeoJSON**: rijen met hun geometrie
 - Exporteert altijd de **gefilterde** rijen
@@ -250,7 +260,7 @@ Via **Bestand → Excel per regel...** wordt elke gefilterde rij als apart `.xls
 | **Horizontaal** | Veldnamen in rij 1, waarden in rij 2 (standaard tabelformaat) |
 | **Verticaal** | Veldnamen in kolom A, waarden in kolom B (key-value kaart) |
 
-Via **Bestandsnaam uit veld** kies je welke kolom de bestandsnaam levert (standaard een kolom met naam/VvE/titel, anders adres; of "alleen volgnummer"). Lege waarden vallen terug op het volgnummer, dubbele namen krijgen een suffix (`VvE X (2).xlsx`) en tekens die niet in bestandsnamen mogen worden vervangen door `_`. De ZIP wordt client-side opgebouwd met een inline ZIP-builder (`buildZip`, `crc32`) — geen externe library nodig.
+Via **Bestandsnaam uit veld** kies je welke kolom de bestandsnaam levert (standaard een kolom met naam/titel, anders adres; of "alleen volgnummer"). Lege waarden vallen terug op het volgnummer, dubbele namen krijgen een suffix (`naam (2).xlsx`) en tekens die niet in bestandsnamen mogen worden vervangen door `_`. De ZIP wordt client-side opgebouwd met een inline ZIP-builder (`buildZip`, `crc32`) — geen externe library nodig.
 
 ## Kleurprofielen (`THEME_PROFILES`)
 
