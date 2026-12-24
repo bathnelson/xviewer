@@ -5663,7 +5663,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
 
   // ---------- GeoJSON-export ----------
-  function exportGeojson(baseName){
+  function geojsonBlob(){
     const rows = getFilteredRows();
     const namen = columns.map(c => c.name);
     const fc = {type: 'FeatureCollection', features: rows.map(row => {
@@ -5671,7 +5671,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       namen.forEach(n => { const v = row[n]; p[n] = v instanceof Date ? v.toISOString() : (v === undefined ? null : v); });
       return {type: 'Feature', geometry: geomVoorRij(row), properties: p};
     })};
-    downloadBlob(new Blob([JSON.stringify(fc)], {type: 'application/geo+json'}), baseName + '.geojson');
+    return new Blob([JSON.stringify(fc)], {type: 'application/geo+json'});
   }
 
   // ---------- Bestand toevoegen (import + deduplicatie + koppeling) ----------
@@ -7738,29 +7738,63 @@ svg.leaflet-image-layer.leaflet-interactive path {
     URL.revokeObjectURL(url);
   }
 
+  // ---------- Bestand opslaan op een gekozen plek ----------
+  const OPSLAG_SOORTEN = {
+    xlsx: ['Excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], csv: ['CSV', 'text/csv'], json: ['JSON', 'application/json'],
+    geojson: ['GeoJSON', 'application/geo+json'], zip: ['Zip', 'application/zip'], html: ['HTML', 'text/html'], inc: ['Manifest', 'text/plain']
+  };
+  // Laat waar het kan (Chrome, Edge) map en bestandsnaam kiezen; andere browsers downloaden gewoon.
+  // Geeft {naam, schrijf(blob), ruimOp()}, of null als de gebruiker annuleert.
+  async function kiesOpslagplek(bestand){
+    const ext = bestand.split('.').pop();
+    const [soort, mime] = OPSLAG_SOORTEN[ext];
+    if (window.showSaveFilePicker){
+      try {
+        const doel = await window.showSaveFilePicker({id: 'xviewer-' + (ext === 'inc' || ext === 'html' ? ext : 'export'), suggestedName: bestand,
+          types: [{description: soort, accept: {[mime]: ['.' + ext]}}]});
+        return {
+          naam: doel.name,
+          schrijf: async (blob) => { const w = await doel.createWritable(); await w.write(blob); await w.close(); },
+          ruimOp: async () => { // de browser heeft al een leeg bestand gemaakt; een bestaand bestand blijft staan
+            try { if (doel.remove && !(await doel.getFile()).size) await doel.remove(); } catch(err){ /* dan blijft het lege bestand staan */ }
+          }
+        };
+      } catch(err){
+        if (err && err.name === 'AbortError') return null;
+        // Kiezen mag hier niet (bv. in een ingesloten venster): dan downloaden.
+      }
+    }
+    return {naam: bestand, schrijf: async (blob) => downloadBlob(blob, bestand), ruimOp: async () => {}};
+  }
+  // Eerst de plek kiezen, dan pas het bestand maken: de browser laat kiezen alleen kort na een klik toe.
+  // Geeft de bestandsnaam terug, of null als er niets is opgeslagen.
+  async function bewaarBestand(bestand, maakBlob){
+    const plek = await kiesOpslagplek(bestand);
+    if (!plek) return null;
+    try {
+      await plek.schrijf(await maakBlob());
+      return plek.naam;
+    } catch(err){
+      await plek.ruimOp();
+      alert('"' + plek.naam + '" kon niet worden opgeslagen: ' + err.message);
+      return null;
+    }
+  }
+
   function exportAs(format){
-    const rows = buildExportRows();
     const baseName = ((currentSheet || sourceFileName || 'data') + '').replace(/\.[^./\\]+$/, '').replace(/[^a-z0-9_-]+/gi,'_') + '_filtered';
-    if (format === 'json'){
-      const blob = new Blob([JSON.stringify(rows, null, 2)], {type:'application/json'});
-      downloadBlob(blob, baseName + '.json');
-    } else if (format === 'csv'){
+    bewaarBestand(baseName + '.' + format, () => {
+      if (format === 'geojson') return geojsonBlob();
+      const rows = buildExportRows();
+      if (format === 'json') return new Blob([JSON.stringify(rows, null, 2)], {type:'application/json'});
       const ws = XLSX.utils.json_to_sheet(rows);
-      const csv = XLSX.utils.sheet_to_csv(ws);
       // UTF-8 BOM zodat Excel Nederlandse letters (é, ë, ï, ...) goed inleest.
-      const blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'});
-      downloadBlob(blob, baseName + '.csv');
-    } else if (format === 'geojson'){
-      exportGeojson(baseName);
-    } else if (format === 'xlsx'){
-      const ws = XLSX.utils.json_to_sheet(rows);
+      if (format === 'csv') return new Blob(['\uFEFF' + XLSX.utils.sheet_to_csv(ws)], {type:'text/csv;charset=utf-8'});
       const wb = XLSX.utils.book_new();
       const sheetName = (currentSheet || 'Data').slice(0, 31) || 'Data';
       XLSX.utils.book_append_sheet(wb, ws, sheetName);
-      const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
-      const blob = new Blob([wbout], {type:'application/octet-stream'});
-      downloadBlob(blob, baseName + '.xlsx');
-    }
+      return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type: OPSLAG_SOORTEN.xlsx[1]});
+    });
   }
 
   exportMenuList.querySelectorAll('button[data-format]').forEach(btn => {
@@ -7866,8 +7900,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return new Blob([...parts, ...centralDir, eocd], {type:'application/zip'});
   }
 
-  btnPerRowExport.addEventListener('click', () => {
-    closePerRowDialog();
+  btnPerRowExport.addEventListener('click', async () => {
+    const naam = await bewaarBestand(sanitizeBaseName(currentSheet || sourceFileName || 'data') + '_per_regel.zip', maakPerRegelZip);
+    if (naam) closePerRowDialog();
+  });
+  function maakPerRegelZip(){
     const layout = document.querySelector('input[name="perRowLayout"]:checked').value;
     const rows = buildExportRows();
     const sourceRows = getFilteredRows(); // zelfde volgorde als rows; draagt de foto's
@@ -7919,9 +7956,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
       files.push({name: baseName + '/' + fname + '.xlsx', data: new Uint8Array(wbout)});
     }
-    const zipBlob = buildZip(files);
-    downloadBlob(zipBlob, baseName + '_per_regel.zip');
-  });
+    return buildZip(files);
+  }
 
   function sanitizeBaseName(name){
     return String(name || 'excel-viewer')
@@ -8829,32 +8865,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return [];
   }
 
-  // Laat waar het kan (Chrome, Edge) map en bestandsnaam kiezen; andere browsers downloaden gewoon.
-  // Geeft de bestandsnaam terug, of null als de gebruiker annuleert.
-  async function downloadManifest(obj){
+  // Geeft de bestandsnaam terug, of null als er niets is opgeslagen.
+  function downloadManifest(obj){
     const naam = sanitizeBaseName(obj.naam || sourceFileName || 'manifest') || 'manifest';
     // Bewust .inc (JSON-inhoud): .json wordt door sommige beveiliging bij up-/download tegengehouden.
-    const blob = new Blob([JSON.stringify(obj, null, 2) + '\n'], {type: 'text/plain'});
-    const bestand = naam + '.manifest.inc';
-    if (window.showSaveFilePicker){
-      let doel = null;
-      try {
-        doel = await window.showSaveFilePicker({id: 'xviewer-manifest', suggestedName: bestand, types: [{description: 'Manifest', accept: {'text/plain': ['.inc', '.dat']}}]});
-      } catch(err){
-        if (err && err.name === 'AbortError') return null;
-        // Kiezen mag hier niet (bv. in een ingesloten venster): dan downloaden.
-      }
-      if (doel){
-        try {
-          const schrijver = await doel.createWritable();
-          await schrijver.write(blob);
-          await schrijver.close();
-          return doel.name;
-        } catch(err){ alert('Het manifest kon daar niet worden opgeslagen: ' + err.message); return null; }
-      }
-    }
-    downloadBlob(blob, bestand);
-    return bestand;
+    return bewaarBestand(naam + '.manifest.inc', () => new Blob([JSON.stringify(obj, null, 2) + '\n'], {type: 'text/plain'}));
   }
 
   // Bouwt een manifest uit het actieve manifest plus de huidige instellingen per kolom, zodat je
@@ -9016,20 +9031,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (ww.length < 8){ melding(opslaanMelding, 'Kies een wachtwoord van minstens 8 tekens.', true); return; }
       if (ww !== document.getElementById('opslaanWw2').value){ melding(opslaanMelding, 'De twee wachtwoorden zijn niet gelijk.', true); return; }
     }
-    sluitDialoog(opslaanDialog);
-    showProgress(20, ww ? 'Versleutelen en HTML-bestand opbouwen...' : 'HTML-bestand opbouwen...');
-    try {
-      const html = await buildConfiguredHtmlString({
-        metData: opslaanSoort === 'data', beperkt: document.getElementById('optBeperkt').checked, versleutelManifest: metManifest, versleutelData: metData, wachtwoord: ww
-      });
-      const naam = opslaanSoort === 'data' ? opgeslagenBestandsnaam() : (sanitizeBaseName(M.naam || 'manifest') + '_viewer.html');
-      downloadBlob(new Blob([html], {type: 'text/html'}), naam);
-      updateProgress(100, 'Klaar');
-      setTimeout(hideProgress, 200);
-    } catch(err){
-      hideProgress();
-      alert('Kon geen HTML-bestand opbouwen: ' + err.message);
-    }
+    const naam = opslaanSoort === 'data' ? opgeslagenBestandsnaam() : (sanitizeBaseName(M.naam || 'manifest') + '_viewer.html');
+    await bewaarBestand(naam, async () => {
+      sluitDialoog(opslaanDialog);
+      showProgress(20, ww ? 'Versleutelen en HTML-bestand opbouwen...' : 'HTML-bestand opbouwen...');
+      try {
+        const html = await buildConfiguredHtmlString({
+          metData: opslaanSoort === 'data', beperkt: document.getElementById('optBeperkt').checked, versleutelManifest: metManifest, versleutelData: metData, wachtwoord: ww
+        });
+        updateProgress(100, 'Klaar');
+        return new Blob([html], {type: 'text/html'});
+      } finally { setTimeout(hideProgress, 200); }
+    });
   });
 
   // =====================================================================================

@@ -13,7 +13,7 @@ Een manifest is JSON in een bestand met extensie `.inc` (ook `.dat` en `.json` w
 - **Laden**: menu Manifest, of het bestand op het startscherm slepen. De browser onthoudt het laatst geladen manifest, inclusief API-sleutels (localStorage). Een manifest dat uit een versleutelde viewer komt, wordt niet onthouden.
 - **Bewerken**: Manifest > Manifest bewerken, zie *Manifest-editor*. Fouten in regexps worden gemeld en het oude manifest blijft dan actief.
 - **Genereren**: Manifest > Opslaan uit huidige instellingen. Dat is het actieve manifest plus `velden`, `weergave` en `koppelingen`.
-- **Opslaan**: in Chrome en Edge kies je zelf de map en de bestandsnaam (`showSaveFilePicker`); andere browsers zetten het bestand bij de downloads.
+- **Opslaan**: als `.inc`, op een plek die je zelf kiest (zie *Bestanden opslaan*).
 - **Inbouwen**: Manifest > Viewer met dit manifest opslaan geeft een lege viewer met het manifest erin (`#embeddedManifest`).
 
 Regexps zijn tekst en niet hoofdlettergevoelig. Een lijst betekent "een van deze"; `{"patroon": "ID$", "hoofdletters": true}` is wel hoofdlettergevoelig.
@@ -77,6 +77,10 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 - **Kaartlaag (WFS)**: alles tot een maximum, binnen het kaartbeeld, of alleen wat bij de lijst hoort. De server moet GeoJSON leveren en CORS toestaan.
 - **GeoJSON**: openen, koppelen en exporteren. RD-coördinaten worden omgerekend (ongeveer 1 m nauwkeurig). Geometrie hangt als `__geom` aan de rij en telt niet als kolom.
 - **Kaart** (Leaflet 1.9.4, inline): Lijst / Beide / Kaart, volgt de filters, maximaal 20.000 objecten. Onder zoomniveau 15 staan vlakken als punt.
+
+## Bestanden opslaan
+
+Alle bestanden die de viewer maakt (exports, Excel per regel, HTML, manifest) gaan via `bewaarBestand`. In Chrome en Edge kies je eerst map en bestandsnaam (`showSaveFilePicker`), daarna wordt het bestand gemaakt. Andere browsers zetten het bij de downloads. De browser onthoudt de laatste map apart voor exports, HTML-bestanden en manifesten.
 
 ## Buildnummer
 
