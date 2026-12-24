@@ -2085,7 +2085,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 10</span></h1>
+    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 11</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -2417,6 +2417,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
         bg: b.achtergrond || '#888888',
         fg: b.tekstkleur || '#ffffff'
       })) : [];
+      // Weergave "klasse": elke klasse is een label met een eigen kleur. Verder werkt het als een gewoon label.
+      const perKlasse = w.soort === 'klasse';
+      if (perKlasse && Array.isArray(k.klassen)) k.klassen.forEach((kl, i) => badges.push({
+        idx: i, klasse: true, min: kl.min ?? null, max: kl.max ?? null, waarde: null, patroon: null,
+        tekst: String(kl.label ?? ''), omschrijving: kl.omschrijving || '', bg: kl.achtergrond || '#888888', fg: kl.tekstkleur || '#ffffff'
+      }));
       let splitsen = null;
       try { splitsen = k.splitsen ? new RegExp(k.splitsen) : null; } catch(err){ fouten.push('kenmerk "' + key + '", splitsen: ' + err.message); }
       const toevoegingen = (w.soort === 'link' && Array.isArray(w.toevoegingen)) ? w.toevoegingen.map((t, i) => ({
@@ -2435,7 +2441,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         aanvullen: Math.max(0, parseInt(k.getalAanvullen, 10) || 0),
         minAandeel: typeof k.minAandeel === 'number' ? k.minAandeel : 0.7,
         type: k.type || null,
-        weergave: w.soort || null,
+        weergave: perKlasse ? 'badge' : (w.soort || null),
+        perKlasse,
         w, badges, toevoegingen,
         klassen: Array.isArray(k.klassen) && k.klassen.length ? k.klassen.map(kl => ({
           label: String(kl.label), min: kl.min ?? null, max: kl.max ?? null, desc: kl.omschrijving || ''
@@ -2622,6 +2629,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function badgeVoor(k, v){
     if (!k || !k.badges.length || v === null || v === undefined || v === '') return null;
     const s = kenmerkTekst(k, v);
+    if (k.perKlasse){
+      const n = typeof v === 'number' ? v : parseFloat(s);
+      return Number.isFinite(n) ? k.badges.find(b => (b.min === null || n >= b.min) && (b.max === null || n <= b.max)) || null : null;
+    }
     const up = s.toUpperCase();
     for (const b of k.badges){
       if (b.waarde !== null && b.waarde === up) return b;
@@ -6383,6 +6394,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function renderBucketFacetBody(field, body){
     const col = getColumn(field);
     const buckets = klassenVan(field) || [];
+    const km = weergaveKenmerk(field);
     const candidateRows = rowsMatchingExcept(field);
     const counts = new Map();
     candidateRows.forEach(row => {
@@ -6395,14 +6407,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       listEl.innerHTML = '<div class="muted-note">geen periodes geconfigureerd</div>';
       return;
     }
-    buckets.forEach(b => {
+    buckets.forEach((b, i) => {
+      const labelHtml = km && km.perKlasse && km.badges[i] ? badgeHtml(km.badges[i], b.label) : escapeHtml(b.label);
       const count = counts.get(b.label) || 0;
       const rowEl = document.createElement('label');
       rowEl.className = 'facet-value facet-bucket' + (count === 0 ? ' zero' : '');
       const checked = state.has(b.label);
       rowEl.innerHTML = `<input type="checkbox" ${checked?'checked':''}>
         <span class="fv-main">
-          <span class="fv-label">${escapeHtml(b.label)}</span>
+          <span class="fv-label">${labelHtml}</span>
           ${b.desc ? `<span class="fv-desc">${escapeHtml(b.desc)}</span>` : ''}
         </span>
         <span class="fv-count">${count.toLocaleString('nl-NL')}</span>`;
@@ -6791,7 +6804,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const v = rawRows[i][c.name];
         if (v === null || v === undefined || v === '') continue;
         const b = badgeVoor(km, v);
-        const t = b && b.tekst ? b.tekst + (b.patroon ? String(v).replace(/^[^,;]*[,;]?\s*/, '') : '') : String(v);
+        const t = b && b.tekst ? b.tekst + (b.klasse && km.w.getal !== false ? ' ' + v : b.patroon ? String(v).replace(/^[^,;]*[,;]?\s*/, '') : '') : String(v);
         if (t.length > lang) lang = t.length;
       }
       return Math.max(100, Math.min(260, Math.round(lang * 6.8) + 34));
@@ -7130,6 +7143,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (b){
         // Bij een patroon (bv. "MT, vve, erfgoed") blijft de rest van de waarde zichtbaar naast het label.
         let rest = '';
+        if (b.klasse && km.w.getal !== false) rest = ' <span class="badge-rest">' + highlightTokens(escapeHtml(text), tokens) + '</span>';
         if (b.patroon && b.tekst){
           const r = String(v).trim().replace(/^[^,;]*[,;]?\s*/, '');
           if (r) rest = ' <span class="badge-rest">' + highlightTokens(escapeHtml(r), tokens) + '</span>';
@@ -8418,6 +8432,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#1b1f24' : '#ffffff';
   }
 
+  const kleurInvoer = (pad, o) => `<input type="color" ${pAttr([...pad, 'achtergrond'])} data-contrast="1" value="${kleurHex(o.achtergrond, '#888888')}" title="Achtergrond"><input type="color" ${pAttr([...pad, 'tekstkleur'])} value="${kleurHex(o.tekstkleur, '#ffffff')}" title="Tekstkleur">`;
+  // De i-de kleur uit het palet, met een leesbare tekstkleur erbij.
+  const paletKleur = (i) => { const bg = KLEUREN[i % KLEUREN.length].toLowerCase(); return {achtergrond: bg, tekstkleur: leesbareTekstkleur(bg)}; };
+
   const ED_VORM = {
     algemeen: () => veld('Naam', inTekst(['naam'], 'bv. VvE-data Haarlem')) +
       veld('Omschrijving', `<textarea class="vol" rows="4" ${pAttr(['omschrijving'])}>${escapeHtml(ed.m.omschrijving || '')}</textarea>`) +
@@ -8440,13 +8458,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
         return `<tr data-badge="${n}" data-h="${r.h ? 1 : 0}"><td><select class="b-soort">${optiesHtml([['is', 'is'], ...REGEL_SOORTEN.filter(s => s[0] !== 'precies' || r.soort === 'precies')], r.soort)}</select></td>
           <td><input type="text" class="b-tekst" value="${escapeAttr(r.tekst)}" aria-label="Waarde" spellcheck="false"></td>
           <td>${inTekst([...bp, 'tekst'], 'de waarde zelf')}</td>
-          <td class="ed-kleur"><input type="color" ${pAttr([...bp, 'achtergrond'])} data-contrast="1" value="${kleurHex(b.achtergrond, '#888888')}" title="Achtergrond"><input type="color" ${pAttr([...bp, 'tekstkleur'])} value="${kleurHex(b.tekstkleur, '#ffffff')}" title="Tekstkleur"></td>
+          <td class="ed-kleur">${kleurInvoer(bp, b)}</td>
           <td>${inTekst([...bp, 'omschrijving'], 'uitleg bij aanwijzen')}</td><td class="b-voorbeeld"></td>
           <td class="ed-knoppen">${schuifKnoppen('Label', [...p, 'weergave', 'badges'], n, badges.length)}</td></tr>`;
       };
       const weergaveDeel = w.soort === 'badge' ? `<table class="ed-tabel"><thead><tr><th colspan="2">Waarde</th><th>Tekst</th><th>Kleur</th><th>Uitleg</th><th>Zo ziet het eruit</th><th></th></tr></thead><tbody>${badges.map(badgeRij).join('')}</tbody></table>
           ${doeKnop('badgebij', p, '+ label')} ${doeKnop('badgesuitdata', p, 'Waarden uit de lijst toevoegen', 'Voegt de waarden toe die in de herkende kolommen staan en nog geen label hebben', rawRows.length ? '' : 'disabled')}
           <div class="dlg-hint">Het eerste label dat past, telt.</div>`
+        : w.soort === 'klasse' ? `<div class="dlg-hint">De tekst en kleur van elk label stel je hieronder per klasse in.</div>${inVink([...p, 'weergave', 'getal'], 'Het getal achter het label tonen', true)}`
         : w.soort === 'link' ? veld('Adres', inTekst([...p, 'weergave', 'url'], 'https://voorbeeld.nl/zoek?id={waarde}'), 'De waarde komt op de plek van {waarde}.' + ((w.toevoegingen || []).length ? ' Dit kenmerk heeft ook toevoegingen die van een andere kolom afhangen; die staan op het tabblad JSON.' : ''))
         : w.soort === 'valuta' ? veld('Valuta', inTekst([...p, 'weergave', 'valuta'], 'EUR'))
         : w.soort === 'eenheid' ? veld('Eenheid', inTekst([...p, 'weergave', 'eenheid'], 'bv. m²')) : '';
@@ -8459,11 +8478,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
         ${veld('Of aan de waarden', regelsHtml([...p, 'waarde']) + `<div>minstens <input type="number" min="1" max="100" data-procent="${escapeAttr(JSON.stringify([...p, 'minAandeel']))}" value="${Math.round((k.minAandeel ?? 0.7) * 100)}" style="width:60px;"> % van de waarden moet passen</div>`)}
         ${veld('Behalve als de kolom', regelsHtml([...p, 'nietKolomnaam']))}
         <h4>Tonen</h4>
-        ${veld('Weergave', inKeuze([...p, 'weergave', 'soort'], [['', 'gewone tekst'], ['badge', 'gekleurd label'], ['link', 'link'], ['valuta', 'bedrag'], ['eenheid', 'getal met eenheid']], 'data-her="1"'))}
+        ${veld('Weergave', inKeuze([...p, 'weergave', 'soort'], [['', 'gewone tekst'], ['badge', 'gekleurd label per waarde'], ['klasse', 'gekleurd label per klasse'], ['link', 'link'], ['valuta', 'bedrag'], ['eenheid', 'getal met eenheid']], 'data-her="1"'))}
         ${weergaveDeel}
-        <h4>Filteren in klassen</h4>
-        ${klassen.length ? `<table class="ed-tabel"><thead><tr><th>Klasse</th><th>Van</th><th>Tot en met</th><th>Uitleg</th><th></th></tr></thead><tbody>${klassen.map((kl, n) => { const kp = [...p, 'klassen', n];
-          return `<tr><td>${inTekst([...kp, 'label'], 'bv. Voor 1945')}</td><td>${inGetal([...kp, 'min'], 'geen')}</td><td>${inGetal([...kp, 'max'], 'geen')}</td><td>${inTekst([...kp, 'omschrijving'])}</td><td class="ed-knoppen">${schuifKnoppen('Klasse', [...p, 'klassen'], n, klassen.length)}</td></tr>`; }).join('')}</tbody></table>` : ''}
+        <h4>Klassen</h4>
+        ${klassen.length ? `<table class="ed-tabel"><thead><tr><th>Klasse</th><th>Van</th><th>Tot en met</th>${w.soort === 'klasse' ? '<th>Kleur</th><th>Zo ziet het eruit</th>' : ''}<th>Uitleg</th><th></th></tr></thead><tbody>${klassen.map((kl, n) => { const kp = [...p, 'klassen', n];
+          return `<tr data-klasse="${n}"><td>${inTekst([...kp, 'label'], 'bv. Voor 1945')}</td><td>${inGetal([...kp, 'min'], 'geen')}</td><td>${inGetal([...kp, 'max'], 'geen')}</td>${w.soort === 'klasse' ? `<td class="ed-kleur">${kleurInvoer(kp, kl)}</td><td class="b-voorbeeld"></td>` : ''}<td>${inTekst([...kp, 'omschrijving'])}</td><td class="ed-knoppen">${schuifKnoppen('Klasse', [...p, 'klassen'], n, klassen.length)}</td></tr>`; }).join('')}</tbody></table>` : ''}
         ${doeKnop('klassebij', p, '+ klasse')}
         <details ${ed.meer ? 'open' : ''} data-meer="1"><summary>Meer instellingen</summary>
           ${veld('Alleen bij type', inKeuze([...p, 'type'], [['', 'alle'], ['tekst', 'tekst'], ['getal', 'getal'], ['datum', 'datum']]))}
@@ -8594,6 +8613,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       : (van.length ? 'Herkend: ' + chips(van) : 'Geen kolom in deze lijst past.')
         + elders.map(n => `<div class="dlg-hint">${escapeHtml(n)} past ook, maar ${herkend[n] ? 'hoort al bij ' + escapeHtml(c.kenmerken[herkend[n]].label) + '. ' + doeKnop('voorrang', [key, herkend[n]], 'Voorrang geven', 'Zet dit kenmerk boven het andere') : 'heeft een ander type.'}</div>`).join('');
     ed.herkend = van;
+    if (k.perKlasse) edBody.querySelectorAll('tr[data-klasse]').forEach(tr => {
+      const b = k.badges[parseInt(tr.getAttribute('data-klasse'), 10)];
+      if (b) tr.querySelector('.b-voorbeeld').innerHTML = badgeHtml(b, 'naam');
+    });
     edBody.querySelectorAll('tr[data-badge]').forEach(tr => {
       const b = k.badges[parseInt(tr.getAttribute('data-badge'), 10)];
       if (b) tr.querySelector('.b-voorbeeld').innerHTML = badgeHtml(b, tr.querySelector('.b-tekst').value || 'tekst');
@@ -8657,7 +8680,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   });
   edBody.addEventListener('change', e => {
     const el = e.target;
-    if (el.hasAttribute('data-her')) tekenEditor();
+    if (el.hasAttribute('data-her')){
+      const k = ed.m.kenmerken[ed.kies.kenmerken];
+      if (el.value === 'klasse') (Array.isArray(k.klassen) ? k.klassen : []).forEach((kl, i) => { if (!kl.achtergrond) Object.assign(kl, paletKleur(i)); });
+      tekenEditor();
+    }
     else if (el.hasAttribute('data-kenmerknaam') && ed.nieuw.has(ed.kies.kenmerken) && el.value.trim()){
       // Een nieuw kenmerk krijgt zijn sleutel van de naam; bestaande sleutels blijven staan (formules gebruiken ze).
       const oud = ed.kies.kenmerken, nieuw = slugVoor(el.value, Object.keys(ed.m.kenmerken).filter(k => k !== oud));
@@ -8738,8 +8765,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     badgebij: (p) => {
       const w = ed.m.kenmerken[p[1]].weergave;
       if (!Array.isArray(w.badges)) w.badges = [];
-      const bg = KLEUREN[w.badges.length % KLEUREN.length].toLowerCase();
-      w.badges.push({waarde: '', achtergrond: bg, tekstkleur: leesbareTekstkleur(bg)});
+      w.badges.push(Object.assign({waarde: ''}, paletKleur(w.badges.length)));
     },
     badgesuitdata: (p) => {
       werkEditorVoorbeeldBij();
@@ -8750,7 +8776,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const nieuw = [...telling.values()].sort((a, b) => b.n - a.n);
       if (!nieuw.length){ alert('Alle waarden hebben al een label.'); return false; }
       if (!Array.isArray(w.badges)) w.badges = [];
-      nieuw.slice(0, 25).forEach(x => { const bg = KLEUREN[w.badges.length % KLEUREN.length].toLowerCase(); w.badges.push({waarde: x.s, achtergrond: bg, tekstkleur: leesbareTekstkleur(bg)}); });
+      nieuw.slice(0, 25).forEach(x => { w.badges.push(Object.assign({waarde: x.s}, paletKleur(w.badges.length))); });
       if (nieuw.length > 25) setTimeout(() => melding(manifestMelding, 'De 25 meest voorkomende waarden zijn toegevoegd; er zijn er nog ' + (nieuw.length - 25) + '.'));
     },
     klassebij: (p) => {
@@ -8758,6 +8784,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (!Array.isArray(k.klassen)) k.klassen = [];
       const vorige = k.klassen[k.klassen.length - 1];
       k.klassen.push(vorige && typeof vorige.max === 'number' ? {label: '', min: vorige.max + 1} : {label: ''});
+      if ((k.weergave || {}).soort === 'klasse') Object.assign(k.klassen[k.klassen.length - 1], paletKleur(k.klassen.length - 1));
       if (!k.facet) k.facet = 'klassen';
     },
     bronbij: () => { ed.m.bronnen.push({naam: '', soort: 'wfs', url: ''}); ed.kies.bronnen = String(ed.m.bronnen.length - 1); },
