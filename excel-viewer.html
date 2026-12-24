@@ -2085,7 +2085,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <header>
   <div>
     <!-- Buildnummer: ophogen bij elke publicatie. Gaat mee in elk opgeslagen HTML-bestand. -->
-    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 13</span></h1>
+    <h1>Excel Viewer <span class="build-nr" title="Versie van deze viewer">build 14</span></h1>
     <div class="sub" id="headerSub">Laad een Excel-bestand om te beginnen &mdash; alles blijft in je browser</div>
   </div>
 </header>
@@ -4228,6 +4228,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       - 0.05607 * dX ** 3 * dY + 0.01199 * dY - 0.00256 * dX ** 3 * dY * dY + 0.00128 * dX * dY ** 4 + 0.00022 * dY * dY - 0.00022 * dX * dX + 0.00026 * dX ** 5;
     return [5.38720621 + e / 3600, 52.15517440 + n / 3600];
   }
+  // De omgekeerde benadering: WGS84 naar RD.
+  function wgs84NaarRd(lon, lat){
+    const f = 0.36 * (lat - 52.15517440), l = 0.36 * (lon - 5.38720621);
+    return [155000 + 190094.945 * l - 11832.228 * f * l - 114.221 * f * f * l - 32.391 * l ** 3 - 0.705 * f - 2.34 * f ** 3 * l - 0.608 * f * l ** 3 - 0.008 * l * l + 0.148 * f * f * l ** 3,
+      463000 + 309056.544 * f + 3638.893 * l * l + 73.077 * f * f - 157.984 * f * l * l + 59.788 * f ** 3 + 0.433 * l - 6.439 * f * f * l * l - 0.032 * f * l + 0.092 * l ** 4 - 0.054 * f * l ** 4];
+  }
   function mapCoords(c, fn){
     if (!Array.isArray(c)) return c;
     if (typeof c[0] === 'number') return fn(c);
@@ -4758,7 +4764,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // =====================================================================================
   // ---------- Koppelen: rijen toevoegen, join in de basislijst, of relatie ----------
   // =====================================================================================
-  let relaties = [];   // [{id, naam, rows, kolommen, basisSleutels, relSleutels, telKolom, index}]
+  let relaties = [];   // [{id, naam, rows, kolommen, basisSleutels, relSleutels, ligging, telKolom, zoek}]
   let koppelLog = [];  // wat er gekoppeld is (gaat mee in een gegenereerd manifest, voor later)
 
   // Eén sleutelwaarde vergelijkbaar maken: hoofdletters, spaties en voorloopnullen tellen niet mee,
@@ -4789,6 +4795,188 @@ svg.leaflet-image-layer.leaflet-interactive path {
     });
     return idx;
   }
+
+  // ---------- Koppelen op ligging ----------
+  // Alles wordt omgerekend naar meters rond de laag zelf; op stadsschaal is dat ruim nauwkeurig genoeg.
+  function maakProjectie(lat){
+    const f = lat * Math.PI / 180;
+    const mx = 111412.88 * Math.cos(f) - 93.5 * Math.cos(3 * f), my = 111132.95 - 559.85 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f);
+    return c => [c[0] * mx, c[1] * my];
+  }
+  // Geometrie -> {lijnen: [[punt, ...]], vlakken: [[ring, ...]], bbox}. Een los punt is een lijn van één punt.
+  function maakVorm(geom, proj){
+    const v = {lijnen: [], vlakken: [], bbox: [Infinity, Infinity, -Infinity, -Infinity]};
+    const lijn = cs => (cs || []).map(c => {
+      const p = proj(c);
+      v.bbox = [Math.min(v.bbox[0], p[0]), Math.min(v.bbox[1], p[1]), Math.max(v.bbox[2], p[0]), Math.max(v.bbox[3], p[1])];
+      return p;
+    });
+    const doe = g => {
+      if (!g) return;
+      if (g.type === 'Point') v.lijnen.push(lijn([g.coordinates]));
+      else if (g.type === 'MultiPoint') (g.coordinates || []).forEach(c => v.lijnen.push(lijn([c])));
+      else if (g.type === 'LineString') v.lijnen.push(lijn(g.coordinates));
+      else if (g.type === 'MultiLineString') (g.coordinates || []).forEach(c => v.lijnen.push(lijn(c)));
+      else if (g.type === 'Polygon') v.vlakken.push((g.coordinates || []).map(lijn));
+      else if (g.type === 'MultiPolygon') (g.coordinates || []).forEach(vl => v.vlakken.push(vl.map(lijn)));
+      else if (g.type === 'GeometryCollection') (g.geometries || []).forEach(doe);
+    };
+    doe(geom);
+    return v;
+  }
+  function puntInVlakken(p, vlakken){
+    return vlakken.some(ringen => {
+      let binnen = false; // even-oneven over alle ringen: een gat telt zo vanzelf niet mee
+      ringen.forEach(ring => {
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+          const a = ring[i], b = ring[j];
+          if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) binnen = !binnen;
+        }
+      });
+      return binnen;
+    });
+  }
+  // Een punt dat zeker in het (grootste) vlak ligt; bij een lijn een punt halverwege. Buurpanden delen
+  // een muur, dus niet de rand maar dit punt bepaalt of iets "erin" ligt.
+  function binnenpunt(v){
+    if (v.midden !== undefined) return v.midden;
+    v.midden = null;
+    let grootste = null, max = -1;
+    v.vlakken.forEach(ringen => {
+      const ring = ringen[0] || [];
+      let opp = 0, x = 0, y = 0;
+      const o = ring[0] || [0, 0]; // rond het eerste punt rekenen, anders gaat precisie verloren
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+        const ax = ring[j][0] - o[0], ay = ring[j][1] - o[1], bx = ring[i][0] - o[0], by = ring[i][1] - o[1];
+        const k = ax * by - bx * ay;
+        opp += k; x += (ax + bx) * k; y += (ay + by) * k;
+      }
+      if (Math.abs(opp) > max && opp){ max = Math.abs(opp); grootste = {ringen, punt: [o[0] + x / (3 * opp), o[1] + y / (3 * opp)]}; }
+    });
+    if (grootste){
+      const {ringen, punt} = grootste;
+      if (puntInVlakken(punt, [ringen])) return (v.midden = punt);
+      // Zwaartepunt valt buiten het vlak (bv. een L-vorm): midden van het breedste stuk op een hoogte in het vlak.
+      const ys = [...new Set(ringen.flat().map(c => c[1]))].sort((a, b) => a - b);
+      let breed = -1;
+      const hoogtes = ys.slice(1).map((y, i) => (y + ys[i]) / 2);
+      hoogtes.filter((_, i) => i % Math.ceil(hoogtes.length / 50) === 0).forEach(y => {
+        const xs = [];
+        ringen.forEach(ring => { for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+          const a = ring[i], b = ring[j];
+          if ((a[1] > y) !== (b[1] > y)) xs.push((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]);
+        } });
+        xs.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > breed){ breed = xs[i + 1] - xs[i]; v.midden = [(xs[i] + xs[i + 1]) / 2, y]; }
+      });
+      if (v.midden) return v.midden;
+    }
+    const lijn = v.lijnen[0] || (v.vlakken[0] || [])[0] || [];
+    return (v.midden = lijn[Math.floor(lijn.length / 2)] || null);
+  }
+  function stukken(v){
+    if (!v.stukken){
+      v.stukken = [];
+      [...v.lijnen, ...v.vlakken.flat()].forEach(l => {
+        if (l.length === 1) v.stukken.push([l[0], l[0]]);
+        for (let i = 1; i < l.length; i++) v.stukken.push([l[i - 1], l[i]]);
+      });
+    }
+    return v.stukken;
+  }
+  function puntTotStuk(p, a, b){
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  }
+  function stukTotStuk([a, b], [c, d]){
+    const kant = (p, q, x) => Math.sign((q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0]));
+    if (kant(a, b, c) * kant(a, b, d) < 0 && kant(c, d, a) * kant(c, d, b) < 0) return 0;
+    return Math.min(puntTotStuk(a, c, d), puntTotStuk(b, c, d), puntTotStuk(c, a, b), puntTotStuk(d, a, b));
+  }
+  // Afstand in meters tussen twee vormen, of Infinity als die groter is dan max.
+  function vormAfstand(a, b, max){
+    const eerste = v => (stukken(v)[0] || [])[0];
+    if ((a.vlakken.length && eerste(b) && puntInVlakken(eerste(b), a.vlakken)) || (b.vlakken.length && eerste(a) && puntInVlakken(eerste(a), b.vlakken))) return 0;
+    const bb = a.bbox;
+    let best = Infinity;
+    for (const t of stukken(b)){
+      if (Math.max(t[0][0], t[1][0]) < bb[0] - max || Math.min(t[0][0], t[1][0]) > bb[2] + max || Math.max(t[0][1], t[1][1]) < bb[1] - max || Math.min(t[0][1], t[1][1]) > bb[3] + max) continue;
+      for (const u of stukken(a)){ const d = stukTotStuk(t, u); if (d < best) best = d; }
+      if (best === 0) break;
+    }
+    return best <= max ? best : Infinity;
+  }
+  const LIGGING_VAK = 100; // meter
+  const liggingIndexen = new WeakMap(); // rijen -> index, zodat het venster en het koppelen dezelfde gebruiken
+  function liggingIndex(rows){
+    if (liggingIndexen.has(rows)) return liggingIndexen.get(rows);
+    const eerste = rows.map(r => eersteCoord(rowGeom(r))).find(Boolean);
+    const proj = maakProjectie(eerste ? eerste[1] : 52);
+    const items = [], vakken = new Map(), groot = [];
+    rows.forEach(row => {
+      const g = rowGeom(row);
+      const v = g ? maakVorm(g, proj) : null;
+      if (!v || !isFinite(v.bbox[0])) return;
+      const item = {row, v, nr: items.length};
+      items.push(item);
+      const [x0, y0, x1, y1] = v.bbox.map(n => Math.floor(n / LIGGING_VAK));
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400){ groot.push(item); return; }
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++){
+        const k = x + ',' + y, l = vakken.get(k);
+        if (l) l.push(item); else vakken.set(k, [item]);
+      }
+    });
+    const index = {
+      // Rijen die in/om de geometrie liggen, of er hoogstens `afstand` meter vandaan: eerst wat erin ligt, dan de dichtstbijzijnde.
+      zoek(geom, afstand){
+        const v = maakVorm(geom, proj), p = binnenpunt(v);
+        if (!p) return [];
+        const b = [v.bbox[0] - afstand, v.bbox[1] - afstand, v.bbox[2] + afstand, v.bbox[3] + afstand];
+        const [x0, y0, x1, y1] = b.map(n => Math.floor(n / LIGGING_VAK));
+        let kandidaten;
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > 2500) kandidaten = items;
+        else {
+          kandidaten = new Set(groot);
+          for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) (vakken.get(x + ',' + y) || []).forEach(i => kandidaten.add(i));
+        }
+        const uit = [];
+        kandidaten.forEach(item => {
+          const f = item.v;
+          if (f.bbox[0] > b[2] || f.bbox[2] < b[0] || f.bbox[1] > b[3] || f.bbox[3] < b[1]) return;
+          let score = Infinity;
+          if (puntInVlakken(p, f.vlakken) || (v.vlakken.length && puntInVlakken(binnenpunt(f), v.vlakken))) score = -1;
+          else if (afstand > 0 || !v.vlakken.length || !f.vlakken.length) score = vormAfstand(v, f, afstand);
+          if (score <= afstand) uit.push({item, score});
+        });
+        return uit.sort((a, c) => a.score - c.score || a.item.nr - c.item.nr).map(u => u.item.row);
+      }
+    };
+    liggingIndexen.set(rows, index);
+    return index;
+  }
+  // Geeft een functie: rij uit de lijst -> passende rijen uit `rows`. Op sleutels, of op ligging ({afstand} in meters).
+  function maakZoeker(rows, basisVelden, importVelden, ligging){
+    if (!ligging){
+      const idx = indexOp(rows, importVelden);
+      return row => {
+        const key = samengesteldeSleutel(row, basisVelden);
+        return (key !== null && idx.get(key)) || [];
+      };
+    }
+    if (!coordKolommen) bepaalCoordKolommen();
+    const afstand = Math.max(0, Number(ligging.afstand) || 0);
+    const index = liggingIndex(rows);
+    const onthouden = new WeakMap();
+    return row => {
+      const g = geomVoorRij(row);
+      if (!g) return [];
+      const k = rowGeom(row) || row;
+      if (!onthouden.has(k)) onthouden.set(k, index.zoek(g, afstand));
+      return onthouden.get(k);
+    };
+  }
+  const liggingTekst = (l) => 'ligging' + (l.afstand > 0 ? ' (binnen ' + l.afstand + ' m)' : '');
 
   // Beste kolomparen (basis <-> import) zoeken: gelijke naam met overlap, anders de grootste overlap.
   const SLEUTEL_STEEKPROEF = 4000;
@@ -4832,6 +5020,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
   const mergeDialogTitel = document.getElementById('mergeDialogTitel');
   let pendingKoppeling = null; // {rows, naam, soort, bron, voorstel, prefix}
 
+  // De ligging-keuze in het koppelvenster: {afstand}, of null als er op kolommen gekoppeld wordt.
+  function gekozenLigging(){
+    const op = mergeDialogBody.querySelector('input[name="koppelOp"]:checked');
+    if (!op || op.value !== 'ligging') return null;
+    return {afstand: Math.max(0, parseFloat(mergeDialogBody.querySelector('#liggingAfstand').value) || 0)};
+  }
+
   // Opent de keuze "hoe combineren" voor nieuwe rijen (uit een bestand, WFS of BAG).
   function showKoppelDialoog(k){
     pendingKoppeling = k;
@@ -4851,10 +5046,22 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <button type="button" class="small sp-weg" title="Sleutel weghalen">&times;</button>
       </div>`;
     let html = `<div class="dlg-hint" style="margin-top:0;">${k.rows.length.toLocaleString('nl-NL')} rijen ingelezen${nieuweKol.length ? ' &middot; ' + nieuweKol.length + ' kolom' + (nieuweKol.length !== 1 ? 'men' : '') + ' die nog niet in de lijst staan' : ''}</div>`;
-    html += `<label class="blok">Koppelen op</label>
+    // Met geometrie in de nieuwe gegevens kan er ook op ligging gekoppeld worden.
+    const metGeom = k.rows.some(rowGeom);
+    const heeftVlakken = k.rows.some(r => /Polygon/.test((rowGeom(r) || {}).type || ''));
+    if (metGeom) html += `<label class="blok">Koppelen op</label>
+      <label class="keuze"><input type="radio" name="koppelOp" value="ligging"><span><strong>Ligging op de kaart</strong><small>Vergelijkt waar de rijen liggen. Een gelijk nummer of ID is niet nodig, wel een locatie per rij in de lijst.</small></span></label>
+      <label class="keuze"><input type="radio" name="koppelOp" value="sleutel"><span><strong>Gelijke waarden in een kolom</strong><small>Bijvoorbeeld hetzelfde pand-ID of adres.</small></span></label>
+      <div id="koppelLigging">
+        <label class="blok">Maximale afstand in meters</label>
+        <input type="number" id="liggingAfstand" min="0" step="1" value="${heeftVlakken ? 0 : 10}">
+        <div class="dlg-hint">0 betekent: de rij ligt in het vlak uit de kaartlaag, of het object ligt in het pand. Liggen er meer in de buurt, dan staat de dichtstbijzijnde vooraan.</div>
+        <div id="liggingLocaties" class="dlg-hint"></div>
+      </div>`;
+    html += `<div id="koppelSleutels"><label class="blok">${metGeom ? 'Welke kolommen horen bij elkaar' : 'Koppelen op'}</label>
       <div class="dlg-hint">Kies welke kolom in de lijst bij welke kolom in de nieuwe gegevens hoort. Met meer sleutels (bv. postcode + huisnummer) moeten ze allemaal kloppen. Hoofdletters, spaties en voorloopnullen tellen niet mee.</div>
       <div id="sleutelParen">${(startParen.length ? startParen : [null]).map(paarHtml).join('')}</div>
-      <button type="button" class="small" id="btnSleutelErbij">+ sleutel</button>
+      <button type="button" class="small" id="btnSleutelErbij">+ sleutel</button></div>
       <div id="sleutelStat" class="dlg-hint"></div>`;
     html += `<label class="blok">Hoe combineren?</label>
       <label class="keuze"><input type="radio" name="mergeMode" value="join"><span><strong>Kolommen koppelen (join in de lijst)</strong><small>Elke rij in de lijst krijgt de kolommen van de passende rij erbij. Bij meer passende rijen telt de eerste.</small></span></label>
@@ -4878,26 +5085,67 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const huidigeParen = () => [...parenEl.querySelectorAll('.sleutel-paar')].map(el => ({
       basis: el.querySelector('.sp-basis').value, import: el.querySelector('.sp-import').value
     })).filter(p => p.basis && p.import);
+    // Rijen zonder locatie kunnen niet op ligging koppelen; de BAG kan die locaties leveren.
+    const werkLocatiesBij = () => {
+      const el = mergeDialogBody.querySelector('#liggingLocaties');
+      if (!coordKolommen) bepaalCoordKolommen();
+      const zonder = rawRows.filter(r => !geomVoorRij(r)).length;
+      if (!zonder){ el.textContent = 'Alle rijen in de lijst hebben een locatie.'; return; }
+      const bag = magBronGebruiken(bagBron().url) ? bagLocatieVoorstel() : null;
+      el.innerHTML = `<strong>${zonder.toLocaleString('nl-NL')}</strong> van ${rawRows.length.toLocaleString('nl-NL')} rijen in de lijst hebben nog geen locatie. ` + (bag
+        ? `De BAG (PDOK) kan die opzoeken op ${escapeHtml(bag.sleutels.map(s => s.lijst).join(' + '))}.<br><button type="button" class="small" id="btnBagLocaties" style="margin-top:6px;">Locaties ophalen uit de BAG</button>`
+        : 'Automatisch opzoeken kan niet: de lijst heeft geen kolom met pand- of verblijfsobject-ID\'s en geen postcode met huisnummer, of het manifest staat de BAG niet toe.');
+      const btn = el.querySelector('#btnBagLocaties');
+      if (btn) btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          const n = await haalBagLocaties(bag, t => { btn.textContent = t; });
+          registreerKoppeling(Object.assign(bag, {wanneer: new Date().toISOString()}));
+          ververScherm(inViewer() ? vangWeergave() : null);
+          if (pendingKoppeling !== k) return;
+          werkStatBij();
+          if (n.zonder) el.insertAdjacentHTML('beforeend', `<div>Voor deze rijen vond de BAG niets.</div>`);
+        } catch(err){
+          btn.disabled = false;
+          btn.textContent = 'Locaties ophalen uit de BAG';
+          alert(err.message);
+        }
+      });
+    };
     const werkStatBij = () => {
       const p = huidigeParen();
       const modus = (mergeDialogBody.querySelector('input[name="mergeMode"]:checked') || {}).value;
       mergeDialogBody.querySelector('#koppelJoinOpties').style.display = modus === 'join' ? 'block' : 'none';
       mergeDialogBody.querySelector('#koppelRelatieOpties').style.display = modus === 'relatie' ? 'block' : 'none';
-      if (!p.length){ statEl.textContent = 'Nog geen sleutel gekozen.'; return; }
-      const idx = indexOp(k.rows, p.map(x => x.import));
+      const ligging = gekozenLigging();
+      if (metGeom){
+        mergeDialogBody.querySelector('#koppelLigging').style.display = ligging ? 'block' : 'none';
+        mergeDialogBody.querySelector('#koppelSleutels').style.display = ligging ? 'none' : 'block';
+      }
+      if (ligging) werkLocatiesBij();
+      else if (!p.length){ statEl.textContent = 'Nog geen sleutel gekozen.'; return; }
+      const zoek = maakZoeker(k.rows, p.map(x => x.basis), p.map(x => x.import), ligging);
       let match = 0, meer = 0;
       rawRows.forEach(r => {
-        const key = samengesteldeSleutel(r, p.map(x => x.basis));
-        const l = key !== null ? idx.get(key) : null;
-        if (l){ match++; if (l.length > 1) meer++; }
+        const n = zoek(r).length;
+        if (n){ match++; if (n > 1) meer++; }
       });
       statEl.innerHTML = `<strong>${match.toLocaleString('nl-NL')}</strong> van ${rawRows.length.toLocaleString('nl-NL')} rijen in de lijst hebben een match` +
         (meer ? `; bij ${meer.toLocaleString('nl-NL')} daarvan horen meer rijen (dan past een relatie beter)` : '') + '.';
       return {match, meer};
     };
     const kiesStandaardModus = () => {
+      if (metGeom){
+        // Alleen een sleutel met echte ID's of postcodes is te vertrouwen; volgnummers komen altijd wel ergens overeen.
+        const zet = w => { mergeDialogBody.querySelector(`input[name="koppelOp"][value="${w}"]`).checked = true; };
+        zet('sleutel');
+        const proef = startParen.length ? rawRows.map(r => samengesteldeSleutel(r, startParen.map(p => p.basis))).filter(Boolean).slice(0, 200) : [];
+        const echt = proef.length > 0 && proef.reduce((n, x) => n + x.length, 0) / proef.length >= 6;
+        const st = echt && !k.voorstel ? werkStatBij() : null;
+        if (!k.voorstel && !(st && st.match >= rawRows.length * 0.3)) zet('ligging');
+      }
       const st = werkStatBij() || {match: 0, meer: 0};
-      const modus = k.modus || (st.match === 0 ? 'append' : (st.meer > st.match * 0.1 ? 'relatie' : 'join'));
+      const modus = k.modus || (st.match === 0 ? (gekozenLigging() ? 'join' : 'append') : (st.meer > st.match * 0.1 ? 'relatie' : 'join'));
       mergeDialogBody.querySelector(`input[name="mergeMode"][value="${modus}"]`).checked = true;
       werkStatBij();
     };
@@ -4909,6 +5157,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     mergeDialogBody.querySelector('.kolom-vinkjes').addEventListener('change', telKolommen);
     telKolommen();
     parenEl.addEventListener('change', werkStatBij);
+    if (metGeom) mergeDialogBody.querySelectorAll('input[name="koppelOp"], #liggingAfstand').forEach(el => el.addEventListener('change', werkStatBij));
     parenEl.addEventListener('click', e => {
       if (e.target.classList.contains('sp-weg')){ e.target.closest('.sleutel-paar').remove(); werkStatBij(); }
     });
@@ -4930,7 +5179,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const paren = [...mergeDialogBody.querySelectorAll('.sleutel-paar')].map(el => ({
       basis: el.querySelector('.sp-basis').value, import: el.querySelector('.sp-import').value
     })).filter(p => p.basis && p.import);
-    if ((modus === 'join' || modus === 'relatie') && !paren.length){
+    const ligging = modus === 'append' ? null : gekozenLigging();
+    if (ligging){
+      if (!rawRows.some(geomVoorRij)){ alert('De rijen in de lijst hebben nog geen locatie. Haal die eerst op uit de BAG, of koppel op een kolom.'); return; }
+      paren.length = 0;
+    } else if ((modus === 'join' || modus === 'relatie') && !paren.length){
       alert('Kies eerst op welke kolommen gekoppeld wordt.');
       return;
     }
@@ -4939,6 +5192,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     pendingKoppeling = null;
     const log = {soort: k.soort || 'bestand', naam: k.naam || '', bron: k.bron || null, modus,
       sleutels: paren.map(p => ({lijst: p.basis, bron: p.import})), wanneer: new Date().toISOString()};
+    if (ligging) log.ligging = ligging;
     if (modus === 'append'){
       executeAppend(k.rows, importVelden, log);
     } else if (modus === 'join'){
@@ -4952,7 +5206,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   // Zet kolommen uit importRows in de lijst. opties: {prefix, geom, als: {bronveld: kolomnaam}, eigen: kolommen
   // van een eerdere uitvoering die overschreven mogen worden}.
   function voegJoinToe(importRows, paren, kolommen, opties){
-    const {prefix = '', geom = true, als = null, eigen = []} = opties || {};
+    const {prefix = '', geom = true, als = null, eigen = [], ligging = null} = opties || {};
     const basisNamen = new Set(columns.map(c => c.name));
     eigen.forEach(n => basisNamen.delete(n));
     // Doelnaam per importkolom; bestaat die al, dan een volgnummer erachter.
@@ -4966,12 +5220,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       basisNamen.add(naam);
       doel[n] = naam;
     });
-    const idx = indexOp(importRows, paren.map(p => p.import));
+    const zoek = maakZoeker(importRows, paren.map(p => p.basis), paren.map(p => p.import), ligging);
     let matched = 0, unmatched = 0;
     rawRows.forEach(row => {
-      const key = samengesteldeSleutel(row, paren.map(p => p.basis));
-      const lijst = key !== null ? idx.get(key) : null;
-      const match = lijst ? lijst[0] : null;
+      const match = zoek(row)[0] || null;
       Object.keys(doel).forEach(n => { row[doel[n]] = match && match[n] !== undefined ? match[n] : null; });
       if (match){
         matched++;
@@ -4985,7 +5237,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function executeJoin(importRows, paren, kolommen, prefix, geomOvernemen, log){
     showProgress(30, 'Kolommen koppelen...');
     nextTick(() => {
-      const {doel, matched, unmatched} = voegJoinToe(importRows, paren, kolommen, {prefix, geom: geomOvernemen});
+      const {doel, matched, unmatched} = voegJoinToe(importRows, paren, kolommen, {prefix, geom: geomOvernemen, ligging: log.ligging});
       registreerKoppeling(Object.assign(log, {kolommen, voorvoegsel: prefix || '', geometrie: !!geomOvernemen, kolommenAls: doel}));
       const nieuw = Object.values(doel);
       naImport(nieuw, nieuw.length + ' kolom' + (nieuw.length !== 1 ? 'men' : '') + ' gekoppeld\n' + matched + ' rij' + (matched !== 1 ? 'en' : '') + ' verrijkt' + (unmatched ? ', ' + unmatched + ' zonder match' : ''));
@@ -4999,20 +5251,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return n;
   }
   function indexeerRelatie(rel){
-    rel.index = indexOp(rel.rows, rel.relSleutels);
+    rel.zoek = maakZoeker(rel.rows, rel.basisSleutels, rel.relSleutels, rel.ligging);
   }
   function relatieRijenVoor(rel, row){
-    const key = samengesteldeSleutel(row, rel.basisSleutels);
-    return key !== null ? (rel.index.get(key) || []) : [];
+    return rel.zoek(row);
   }
   // vervang: een bestaande relatie waarvan de rijen ververst worden (de aantalkolom blijft dezelfde).
-  function voegRelatieToe(importRows, paren, naam, vervang){
+  function voegRelatieToe(importRows, paren, naam, vervang, ligging){
     const rel = vervang || {
       id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       naam, telKolom: relatieTelKolom(naam)
     };
     Object.assign(rel, {rows: importRows, kolommen: [...new Set(importRows.flatMap(r => Object.keys(r)))],
-      basisSleutels: paren.map(p => p.basis), relSleutels: paren.map(p => p.import)});
+      basisSleutels: paren.map(p => p.basis), relSleutels: paren.map(p => p.import), ligging: ligging || null});
     indexeerRelatie(rel);
     if (!vervang) relaties.push(rel);
     let met = 0;
@@ -5026,7 +5277,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function executeRelatie(importRows, paren, naam, log){
     showProgress(30, 'Relatie "' + naam + '" leggen...');
     nextTick(() => {
-      const {rel, met} = voegRelatieToe(importRows, paren, naam);
+      const {rel, met} = voegRelatieToe(importRows, paren, naam, null, log.ligging);
       registreerKoppeling(Object.assign(log, {relatie: naam}));
       naImport([rel.telKolom], 'Relatie "' + naam + '" gelegd: ' + met + ' rij' + (met !== 1 ? 'en' : '') + ' in de lijst hebben gekoppelde rijen (' + importRows.length + ' rijen in totaal).');
     });
@@ -5044,14 +5295,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
   }
 
   function serializeerRelatie(rel){
-    return {id: rel.id, naam: rel.naam, kolommen: rel.kolommen, basisSleutels: rel.basisSleutels, relSleutels: rel.relSleutels,
+    return {id: rel.id, naam: rel.naam, kolommen: rel.kolommen, basisSleutels: rel.basisSleutels, relSleutels: rel.relSleutels, ligging: rel.ligging || undefined,
       telKolom: rel.telKolom, datumKolommen: rel.kolommen.filter(n => rel.rows.some(r => r[n] instanceof Date)),
       rows: rel.rows, geometrie: serializeerGeometrie(rel.rows)};
   }
   function herstelRelatie(r){
     if (!r || !Array.isArray(r.rows)) return null;
     const rel = {id: r.id, naam: r.naam, kolommen: r.kolommen || Object.keys(r.rows[0] || {}), basisSleutels: r.basisSleutels || [],
-      relSleutels: r.relSleutels || [], telKolom: r.telKolom, rows: r.rows};
+      relSleutels: r.relSleutels || [], ligging: r.ligging || null, telKolom: r.telKolom, rows: r.rows};
     (r.datumKolommen || []).forEach(n => rel.rows.forEach(row => {
       const d = typeof row[n] === 'string' && row[n] ? new Date(row[n]) : null;
       if (d && !isNaN(d.getTime())) row[n] = d;
@@ -5176,7 +5427,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     relatieDialog.classList.remove('formulier');
     const body = document.getElementById('relatieBody');
     body.innerHTML = relaties.length
-      ? relaties.map(r => `<div class="keuze" style="cursor:default;"><span style="flex:1;"><strong>${escapeHtml(r.naam)}</strong><small>${r.rows.length} rijen &middot; gekoppeld op ${r.basisSleutels.map((b, i) => escapeHtml(b) + ' = ' + escapeHtml(r.relSleutels[i])).join(' + ')} &middot; kolom "${escapeHtml(r.telKolom)}"</small></span><button type="button" class="small" data-weg="${escapeAttr(r.id)}">Verwijderen</button></div>`).join('')
+      ? relaties.map(r => `<div class="keuze" style="cursor:default;"><span style="flex:1;"><strong>${escapeHtml(r.naam)}</strong><small>${r.rows.length} rijen &middot; gekoppeld op ${r.ligging ? escapeHtml(liggingTekst(r.ligging)) : r.basisSleutels.map((b, i) => escapeHtml(b) + ' = ' + escapeHtml(r.relSleutels[i])).join(' + ')} &middot; kolom "${escapeHtml(r.telKolom)}"</small></span><button type="button" class="small" data-weg="${escapeAttr(r.id)}">Verwijderen</button></div>`).join('')
       : '<p class="muted-note">Er zijn nog geen relaties. Gebruik Koppelen &gt; Bestand koppelen, BAG-gegevens of Kaartlaag en kies "Als relatie koppelen".</p>';
     body.querySelectorAll('[data-weg]').forEach(b => b.addEventListener('click', () => {
       verwijderRelatie(b.getAttribute('data-weg'));
@@ -5351,9 +5602,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   const bagBody = document.getElementById('bagBody');
   const bagStatus = document.getElementById('bagStatus');
   const BAG_VELDEN = {
-    pand: ['identificatie', 'bouwjaar', 'status', 'gebruiksdoel', 'oppervlakte_min', 'oppervlakte_max', 'aantal_verblijfsobjecten'],
-    verblijfsobject: ['identificatie', 'openbare_ruimte', 'huisnummer', 'huisletter', 'toevoeging', 'postcode', 'woonplaats', 'gebruiksdoel', 'oppervlakte', 'status', 'bouwjaar', 'pandidentificatie', 'pandstatus']
+    pand: ['identificatie', 'bouwjaar', 'status', 'gebruiksdoel', 'oppervlakte_min', 'oppervlakte_max', 'aantal_verblijfsobjecten', 'lat', 'lon', 'rd_x', 'rd_y'],
+    verblijfsobject: ['identificatie', 'openbare_ruimte', 'huisnummer', 'huisletter', 'toevoeging', 'postcode', 'woonplaats', 'gebruiksdoel', 'oppervlakte', 'status', 'bouwjaar', 'pandidentificatie', 'pandstatus', 'lat', 'lon', 'rd_x', 'rd_y']
   };
+  const BAG_COORDINATEN = ['lat', 'lon', 'rd_x', 'rd_y']; // geen BAG-velden: berekend uit de geometrie (bij een pand een punt erin)
   const BAG_STANDAARD = {
     pand: ['bouwjaar', 'status', 'gebruiksdoel', 'aantal_verblijfsobjecten'],
     verblijfsobject: ['identificatie', 'gebruiksdoel', 'oppervlakte', 'bouwjaar', 'pandidentificatie']
@@ -5380,15 +5632,65 @@ svg.leaflet-image-layer.leaflet-interactive path {
       return {naam: c.name, n, soort};
     }).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
   }
+  // Kolommen in de lijst met de delen van een adres ('' = niet gevonden).
+  function bagAdresKolommen(){
+    const namen = columns.filter(c => !c.derivedAddress && !c.isRelatie).map(c => c.name);
+    const zoek = (deel) => namen.find(n => adresDeel(n) === deel) || namen.find(n => new RegExp(deel, 'i').test(n)) || '';
+    const huisletter = namen.find(n => /huisletter/i.test(n)) || '';
+    return {postcode: zoek('postcode'), huisnummer: namen.find(n => /^(huisnummer|huisnr\.?|hnr)$/i.test(n)) || zoek('huisnummer'),
+      huisletter, toevoeging: namen.find(n => /toevoeging/i.test(n) && n !== huisletter) || ''};
+  }
+  // Hoe de BAG de locaties bij deze lijst kan leveren, als vast te leggen koppeling; null als dat niet kan.
+  function bagLocatieVoorstel(){
+    const url = bagBron().url;
+    const maak = (laag, sleutels) => ({soort: 'bag', naam: 'BAG-locaties', alleenLocatie: true, bron: {url, laag}, modus: 'join', sleutels, kolommen: [], geometrie: true});
+    const id = bagIdKolommen().find(k => (k.soort === 'pand' || k.soort === 'verblijfsobject') && k.n >= Math.min(300, rawRows.length) * 0.5);
+    if (id) return maak('bag:' + id.soort, [{lijst: id.naam, bron: 'identificatie'}]);
+    const a = bagAdresKolommen();
+    if (!a.postcode || !a.huisnummer) return null;
+    return maak('bag:verblijfsobject', ['postcode', 'huisnummer', 'huisletter', 'toevoeging'].filter(d => a[d]).map(d => ({lijst: a[d], bron: d})));
+  }
+  // Zet de BAG-locatie bij elke rij die er nog geen heeft. Op adres telt de toevoeging mee als die in de
+  // BAG staat; anders volstaat hetzelfde huisnummer, want dat is (bijna) dezelfde plek.
+  async function haalBagLocaties(k, voortgang){
+    const lijst = rawRows;
+    const kol = {};
+    (k.sleutels || []).forEach(s => { kol[s.bron] = kolomVoorSleutel(s.lijst, s.lijstPatroon); });
+    const opId = !!kol.identificatie;
+    const bron = bagBron();
+    const url = (k.bron || {}).url || bron.url;
+    const velden = opId ? ['identificatie'] : ['postcode', 'huisnummer'];
+    const rows = await haalBagRijen({url, laag: k.bron.laag, bron: url === bron.url ? bron : undefined, basis: velden.map(v => kol[v]), import: velden, velden: opId ? [] : ['huisletter', 'toevoeging']}, voortgang);
+    if (rawRows !== lijst) throw new Error('Afgebroken: er is intussen een andere lijst geopend.');
+    const plat = (...d) => d.map(x => x === null || x === undefined ? '' : String(x)).join('').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const adresSleutel = (pc, hn) => plat(pc) + '|' + parseInt(hn, 10);
+    const idx = new Map();
+    rows.filter(rowGeom).forEach(r => {
+      const s = opId ? bagIdTekst(r.identificatie) : adresSleutel(r.postcode, r.huisnummer);
+      if (idx.has(s)) idx.get(s).push(r); else idx.set(s, [r]);
+    });
+    if (!coordKolommen) bepaalCoordKolommen();
+    const eigen = rawRows.map(geomVoorRij); // eerst vastleggen: coördinaatkolommen tellen niet meer zodra er geometrie is
+    let zonder = 0;
+    rawRows.forEach((r, i) => {
+      let g = eigen[i];
+      if (!g){
+        const l = idx.get(opId ? bagIdTekst(r[kol.identificatie]) : adresSleutel(r[kol.postcode], r[kol.huisnummer])) || [];
+        const rest = opId ? '' : plat(String(r[kol.huisnummer] ?? '').replace(/^\s*\d+/, ''), r[kol.huisletter], r[kol.toevoeging]);
+        const m = opId ? l[0] : (l.find(x => plat(x.huisletter, x.toevoeging) === rest) || l[0]);
+        g = m ? rowGeom(m) : null;
+      }
+      if (g) setGeom(r, g); else zonder++;
+    });
+    return {zonder, met: rawRows.length - zonder};
+  }
   function openBagDialoog(){
     const bron = bagBron();
     if (!magBronGebruiken(bron.url)){ alert('Het manifest staat de BAG-bron niet toe (' + hostVan(bron.url) + ').'); return; }
     const idKol = bagIdKolommen();
     const opt = (lijst, gekozen, leeg) => (leeg ? `<option value="">${leeg}</option>` : '') + lijst.map(n => `<option value="${escapeAttr(n)}"${n === gekozen ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('');
     const namen = columns.filter(c => !c.derivedAddress && !c.isRelatie).map(c => c.name);
-    const zoek = (deel) => namen.find(n => adresDeel(n) === deel) || namen.find(n => new RegExp(deel, 'i').test(n)) || '';
-    const huisletter = namen.find(n => /huisletter/i.test(n)) || '';
-    const toevoeging = namen.find(n => /toevoeging/i.test(n) && n !== huisletter) || '';
+    const adres = bagAdresKolommen();
     bagBody.innerHTML = `
       <p class="dlg-hint" style="margin-top:0;">Bron: ${escapeHtml(bron.naam || bron.url)}${bron.apiSleutel ? ' (met API-sleutel)' : ''}. De viewer vraagt alleen de BAG-ID's of adressen uit je lijst op.</p>
       <label class="blok">Opzoeken op</label>
@@ -5396,16 +5698,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <small>${idKol.length ? 'Kolom met de identificatie:' : 'Geen kolom met 16-cijferige BAG-ID\'s gevonden.'}</small>
         ${idKol.length ? `<select id="bagIdKolom">${idKol.map(k => `<option value="${escapeAttr(k.naam)}" data-soort="${k.soort || ''}">${escapeHtml(k.naam)}${k.soort ? ' (' + k.soort + ')' : ''}</option>`).join('')}</select>` : ''}</span></label>
       <label class="keuze"><input type="radio" name="bagOp" value="adres" ${idKol.length ? '' : 'checked'}><span><strong>Postcode + huisnummer</strong> (geeft verblijfsobjecten)
-        <span class="sleutel-paar"><select id="bagPostcode">${opt(namen, zoek('postcode'), '(postcode)')}</select><select id="bagHuisnummer">${opt(namen, namen.find(n => /^(huisnummer|huisnr\.?|hnr)$/i.test(n)) || zoek('huisnummer'), '(huisnummer)')}</select><select id="bagHuisletter">${opt(namen, huisletter, '(geen huisletter)')}</select><select id="bagToevoeging">${opt(namen, toevoeging, '(geen toevoeging)')}</select></span></span></label>
+        <span class="sleutel-paar"><select id="bagPostcode">${opt(namen, adres.postcode, '(postcode)')}</select><select id="bagHuisnummer">${opt(namen, adres.huisnummer, '(huisnummer)')}</select><select id="bagHuisletter">${opt(namen, adres.huisletter, '(geen huisletter)')}</select><select id="bagToevoeging">${opt(namen, adres.toevoeging, '(geen toevoeging)')}</select></span></span></label>
       <label class="blok">Soort object</label>
       <select id="bagSoort"><option value="pand">Pand (bouwjaar, status, gebruiksdoel, ...)</option><option value="verblijfsobject">Verblijfsobject (adres, oppervlakte, gebruiksdoel, ...)</option></select>
       <div class="dlg-hint" id="bagSoortHint"></div>
       <label class="blok">Velden</label>
       <div class="kolom-vinkjes" id="bagVelden"></div>
+      <label style="display:block;margin-top:6px;"><input type="checkbox" id="bagGeom" checked> Geometrie (locatie of pandomtrek)<small class="dlg-hint" style="display:block;margin:0 0 0 22px;">Voor de kaart en om op ligging te koppelen. Wordt geen kolom; kies lat/lon of rd_x/rd_y als je de coördinaten in de lijst wilt zien.</small></label>
       <label class="blok">Hoe koppelen</label>
       <label class="keuze"><input type="radio" name="bagModus" value="join" checked><span><strong>Kolommen koppelen (join in de lijst)</strong><small>Nieuwe kolommen met voorvoegsel "BAG ".</small></span></label>
       <label class="keuze"><input type="radio" name="bagModus" value="relatie"><span><strong>Als relatie</strong><small>Bv. alle verblijfsobjecten van een pand.</small></span></label>
-      <label style="display:block;margin-top:6px;"><input type="checkbox" id="bagGeom" checked> Geometrie overnemen voor de kaart</label>
     `;
     const soortSel = bagBody.querySelector('#bagSoort');
     const velden = () => {
@@ -5458,6 +5760,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const fc = await wfsFeaturesOpSleutels(q.url, q.laag, voorwaarden, {bron: q.bron, voortgang: (k, t) => voortgang('BAG bevragen: ' + k + ' van ' + t + ' porties...')});
     const rows = geojsonNaarRijen(fc);
     if (!rows.length) throw new Error('De BAG gaf niets terug voor deze waarden.');
+    if (q.velden.some(v => BAG_COORDINATEN.includes(v))) rows.forEach(r => {
+      const p = rowGeom(r) ? binnenpunt(maakVorm(rowGeom(r), c => c)) : null;
+      if (!p) return;
+      const rd = wgs84NaarRd(p[0], p[1]);
+      Object.assign(r, {lat: +p[1].toFixed(6), lon: +p[0].toFixed(6), rd_x: Math.round(rd[0]), rd_y: Math.round(rd[1])});
+    });
     // Alleen de gekozen velden (en de sleutels) houden.
     const houden = [...new Set([...q.import, ...q.velden])];
     return rows.map(r => { const o = {}; houden.forEach(k => { o[k] = r[k] === undefined ? null : r[k]; }); if (rowGeom(r)) setGeom(o, rowGeom(r)); return o; });
@@ -6931,7 +7239,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const th = document.createElement('th');
       th.className = 'group-agg-col-head';
       th.textContent = 'Aantal';
-      th.title = 'Aantal rijen in de groep';
+      th.title = 'Aantal rijen in de groep. Klik om de groepen op grootte te sorteren.';
+      th.addEventListener('click', () => {
+        if (sortState.col === SORTEER_AANTAL) sortState.dir *= -1;
+        else { sortState.col = SORTEER_AANTAL; sortState.dir = -1; } // grootste groep eerst
+        renderResults();
+      });
       tableHeadRow.appendChild(th);
     }
     visibleCols.forEach((c, i) => {
@@ -7065,6 +7378,31 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return raw === null || raw === undefined || raw === '' ? '(leeg)' : (raw instanceof Date ? raw.toLocaleDateString('nl-NL') : String(raw));
   }
 
+  const NL_NUMERIEK = new Intl.Collator('nl', {numeric: true});
+  const SORTEER_AANTAL = '#aantal'; // sorteren op het aantal rijen in de groep
+  // Waarop een groep sorteert: wat de groepsrij in die kolom toont (de gedeelde waarde of het gemiddelde).
+  // rang 0 = waarde, 1 = "gemengd", 2 = leeg; gemengd en leeg staan in beide richtingen achteraan.
+  function groepsSorteerwaarde(rijen, kolom){
+    if (kolom === SORTEER_AANTAL) return {rang: 0, v: rijen.length};
+    const gevuld = rijen.map(r => r[kolom]).filter(v => v !== null && v !== undefined && v !== '');
+    if (!gevuld.length) return {rang: 2};
+    const gemiddelde = l => l.reduce((a, b) => a + b, 0) / l.length;
+    const km = weergaveKenmerk(kolom);
+    if (km && km.weergave === 'badge' && km.groepswaarde === 'gemiddelde'){
+      const idx = gevuld.map(v => (badgeVoor(km, v) || {idx: -1}).idx).filter(i => i >= 0);
+      return idx.length ? {rang: 0, v: gemiddelde(idx)} : {rang: 1};
+    }
+    if (gevuld.every(v => rawValuesEqual(v, gevuld[0]))) return {rang: 0, v: gevuld[0]};
+    const getallen = (getColumn(kolom) || {}).type === 'getal' ? gevuld.filter(v => typeof v === 'number') : [];
+    return getallen.length ? {rang: 0, v: gemiddelde(getallen)} : {rang: 1};
+  }
+  function vergelijkGroepswaarden(a, b, dir){
+    if (a.rang || b.rang) return a.rang - b.rang;
+    const getal = v => v instanceof Date ? v.getTime() : v;
+    const x = getal(a.v), y = getal(b.v);
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : NL_NUMERIEK.compare(String(x), String(y))) * dir;
+  }
+
   function buildRowTree(rows, groupFields, level){
     if (level >= groupFields.length) return {type:'leaf', rows};
     const field = groupFields[level].name;
@@ -7077,8 +7415,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     // Groepen staan normaal alfabetisch (a-z) op hun sleutel. Als er specifiek op DEZE
     // groepeerkolom is geklikt om te sorteren, volgt de groepsvolgorde die richting (a-z/z-a) -
     // anders verandert er niets zichtbaars als je op de kolom klikt waarop je al gegroepeerd bent.
+    // Is er op een andere kolom gesorteerd, dan volgen de groepen de waarde die ze in die kolom tonen.
     const dir = (sortState.col === field) ? sortState.dir : 1;
-    const entries = [...buckets.entries()].sort((a,b) => a[0].localeCompare(b[0], 'nl', {numeric:true}) * dir);
+    const opNaam = (a, b) => NL_NUMERIEK.compare(a[0], b[0]) * dir;
+    const entries = [...buckets.entries()].sort(opNaam);
+    if (sortState.col && !groupFields.some(c => c.name === sortState.col)){
+      const waarden = new Map(entries.map(([key, rijen]) => [key, groepsSorteerwaarde(rijen, sortState.col)]));
+      entries.sort((a, b) => vergelijkGroepswaarden(waarden.get(a[0]), waarden.get(b[0]), sortState.dir) || opNaam(a, b));
+    }
     return {
       type: 'group',
       field,
@@ -7436,7 +7780,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function renderResults(){
     let rows = getFilteredRows();
 
-    if (sortState.col){
+    if (sortState.col && sortState.col !== SORTEER_AANTAL){
       if (sortedRowsCache.src === rows && sortedRowsCache.col === sortState.col && sortedRowsCache.dir === sortState.dir){
         rows = sortedRowsCache.out;
       } else {
@@ -7460,9 +7804,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const visibleCols = getDisplayColumns();
     const grouping = activeRowGroupFields().length > 0;
     // update sort indicators (skip the leading '#' corner header, and the 'Aantal' header when grouping)
+    const sorteerPijl = kolom => sortState.col === kolom ? `<span class="sort-ind">${sortState.dir===1?'↑':'↓'}</span>` : '';
+    if (aantalKolomZichtbaar(visibleCols)) tableHeadRow.children[1].innerHTML = 'Aantal' + sorteerPijl(SORTEER_AANTAL);
     [...tableHeadRow.children].slice(aantalKolomZichtbaar(visibleCols) ? 2 : 1).forEach((th,i) => {
       const c = visibleCols[i];
-      th.innerHTML = escapeHtml(c.name) + (sortState.col===c.name ? `<span class="sort-ind">${sortState.dir===1?'↑':'↓'}</span>` : '');
+      th.innerHTML = escapeHtml(c.name) + sorteerPijl(c.name);
     });
 
     navigableRows = [];
@@ -9513,7 +9859,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function koppelHandtekening(k){
     const b = k.bron || {};
     return JSON.stringify([k.soort || 'bestand', k.modus || 'join', b.url || b.bestand || '', b.laag || b.tabblad || '', b.bereik || '', b.bbox || '',
-      (k.sleutels || []).map(s => [s.lijst, s.bron]), k.relatie || '']);
+      (k.sleutels || []).map(s => [s.lijst, s.bron]), k.relatie || '', k.ligging ? k.ligging.afstand || 0 : '', !!k.alleenLocatie]);
   }
   function alleKoppelingen(){
     const uit = new Map();
@@ -9557,8 +9903,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const lijst = rawRows;
     const modus = k.modus || 'join';
     const bron = k.bron || {};
+    if (k.alleenLocatie){
+      const n = await haalBagLocaties(k, voortgang);
+      registreerKoppeling(Object.assign({}, k, {wanneer: new Date().toISOString()}));
+      verwerkKolomWijziging();
+      return n.met + ' van ' + rawRows.length + ' rijen hebben een locatie.';
+    }
     const paren = (k.sleutels || []).map(s => ({basis: kolomVoorSleutel(s.lijst, s.lijstPatroon), import: s.bron}));
-    if (modus !== 'append' && !paren.length) throw new Error('Er staan geen sleutels bij deze koppeling.');
+    if (k.ligging){
+      if (!coordKolommen) bepaalCoordKolommen();
+      if (!rawRows.some(geomVoorRij)) throw Object.assign(new Error('De rijen in de lijst hebben nog geen locatie. Koppel eerst de BAG.'), {ontbreekt: true});
+    } else if (modus !== 'append' && !paren.length) throw new Error('Er staan geen sleutels bij deze koppeling.');
     let rows, extra = '';
     if (k.soort === 'bag'){
       rows = await haalBagRijen({url: bron.url || bagBron().url, laag: bron.laag, basis: paren.map(p => p.basis), import: paren.map(p => p.import), velden: k.kolommen || []}, voortgang);
@@ -9584,13 +9939,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       tekst = r.added + ' rijen toegevoegd' + (r.skipped ? ', ' + r.skipped + ' identieke overgeslagen' : '') + '.';
     } else if (modus === 'relatie'){
       const naam = k.relatie || k.naam || 'Gekoppeld';
-      const r = voegRelatieToe(rows, paren, naam, eerder ? relaties.find(x => x.naam === naam) : null);
+      const r = voegRelatieToe(rows, paren, naam, eerder ? relaties.find(x => x.naam === naam) : null, k.ligging);
       tekst = r.met + ' van ' + rawRows.length + ' rijen hebben gekoppelde rijen.';
     } else {
       const wens = k.kolommen || [...velden].filter(v => !paren.some(p => p.import === v));
       const weg = wens.filter(v => !velden.has(v));
       const r = voegJoinToe(rows, paren, wens.filter(v => velden.has(v)), {
-        prefix: k.voorvoegsel || (k.soort === 'bag' ? 'BAG ' : ''), geom: k.geometrie !== false, als: k.kolommenAls,
+        prefix: k.voorvoegsel || (k.soort === 'bag' ? 'BAG ' : ''), geom: k.geometrie !== false, als: k.kolommenAls, ligging: k.ligging,
         eigen: eerder ? Object.values(eerder.kolommenAls || {}) : []
       });
       log.kolommenAls = r.doel;
@@ -9616,8 +9971,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       const b = k.bron || {};
       const st = koppelStatus.get(koppelHandtekening(k));
       const gedaan = koppelingGedaan(k);
-      const hoe = {join: 'kolommen in de lijst', relatie: 'relatie', append: 'rijen toevoegen'}[k.modus || 'join'] || k.modus;
-      const sleutels = (k.sleutels || []).map(s => (s.lijst || s.lijstPatroon) + ' = ' + s.bron).join(' + ');
+      const hoe = k.alleenLocatie ? 'locatie per rij' : {join: 'kolommen in de lijst', relatie: 'relatie', append: 'rijen toevoegen'}[k.modus || 'join'] || k.modus;
+      const sleutels = (k.sleutels || []).map(s => (s.lijst || s.lijstPatroon) + ' = ' + s.bron).join(' + ') || (k.ligging ? liggingTekst(k.ligging) : '');
       const bron = isBestandKoppeling(k) ? 'bestand ' + (b.bestand || '') + (b.tabblad ? ', tabblad ' + b.tabblad : '') : hostVan(b.url || bagBron().url) + (b.laag ? ', laag ' + b.laag : '');
       const status = st ? `<small class="${st.soort === 'fout' ? 'dlg-fout' : 'dlg-ok'}">${escapeHtml(st.tekst)}</small>`
         : (gedaan ? `<small>Uitgevoerd op ${escapeHtml(new Date(gedaan.wanneer).toLocaleString('nl-NL', {dateStyle: 'short', timeStyle: 'short'}))}</small>` : '<small>Nog niet uitgevoerd op deze lijst</small>');
@@ -9764,7 +10119,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     searchQuery = String(w.zoeken || '');
     searchInput.value = searchQuery;
     updateSearchClearVisibility();
-    if (w.sortering && getColumn(w.sortering.kolom)) sortState = {col: w.sortering.kolom, dir: w.sortering.richting === 'aflopend' ? -1 : 1};
+    if (w.sortering && (w.sortering.kolom === SORTEER_AANTAL || getColumn(w.sortering.kolom))) sortState = {col: w.sortering.kolom, dir: w.sortering.richting === 'aflopend' ? -1 : 1};
   }
   function kiesWeergave(w, naam){
     if (naam && !actieveWeergave) weergaveTerug = vangWeergave();
@@ -9793,7 +10148,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       return n + ': ' + t(f.min) + ' – ' + t(f.max);
     });
     if (w.zoeken) delen.push('zoeken: ' + w.zoeken);
-    if (w.sortering && w.sortering.kolom) delen.push('gesorteerd op ' + w.sortering.kolom);
+    if (w.sortering && w.sortering.kolom) delen.push('gesorteerd op ' + (w.sortering.kolom === SORTEER_AANTAL ? 'aantal' : w.sortering.kolom));
     return delen.join(' · ') || 'geen filters';
   }
   function renderWeergavenMenu(meldingTekst){
