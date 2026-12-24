@@ -80,7 +80,7 @@ Voorbeelden: `[WOZ waarde] / [BAG oppervlakte]` en `ALS(PAST({energielabel}; "^[
 
 ## Bestanden opslaan
 
-Alle bestanden die de viewer maakt (exports, Excel per regel, HTML, manifest) gaan via `bewaarBestand`. In Chrome en Edge kies je eerst map en bestandsnaam (`showSaveFilePicker`), daarna wordt het bestand gemaakt. Andere browsers zetten het bij de downloads. De browser onthoudt de laatste map apart voor exports, HTML-bestanden en manifesten.
+Alle bestanden die de viewer maakt (exports, Excel per regel, HTML, manifest) gaan via `bewaarBestand`. In Chrome en Edge kies je eerst map en bestandsnaam (`showSaveFilePicker`), daarna wordt het bestand gemaakt. Andere browsers zetten het bij de downloads. De browser onthoudt de laatste map apart voor exports, HTML-bestanden en manifesten. Lukt kiezen niet (niet ondersteund of geblokkeerd, bv. door IT-beleid), dan gaat het bestand naar de downloadmap en meldt de viewer één keer per sessie de reden.
 
 ## Buildnummer
 
